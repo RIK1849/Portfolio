@@ -1,6 +1,6 @@
 # Rutvik Chavda — Security Engineering Portfolio
 
-A responsive cybersecurity portfolio built with **React, Vite and Three.js**. The visual direction is an original digital-forensics workspace with a procedural 3D evidence graph, layered interface panels, depth effects and accessible motion controls.
+A responsive cybersecurity portfolio built with **React, Vite and Three.js**. Its original digital-forensics environment uses nine scroll-reactive procedural 3D artefacts, tactile depth in the interface, pointer-responsive cards and performance-aware rendering.
 
 ## Stack
 
@@ -63,7 +63,9 @@ Portfolio/
 
 ## Site functionality
 
-- Interactive Three.js evidence-network visual with procedural geometry.
+- Persistent Three.js environment that cross-fades through nine section-specific cybersecurity artefacts.
+- Procedural shield, forensic fingerprint, endpoint workstation, investigation graph, detection radar, credential seals, trophy, intelligence terminal and secure-access lock.
+- Pointer-responsive 3D tilt on key cards, scroll reveals and a live section HUD.
 - Responsive navigation and scroll-aware section state.
 - Expandable investigation methodology cards.
 - Email copying and a contact form that prepares a message in the visitor's email application.

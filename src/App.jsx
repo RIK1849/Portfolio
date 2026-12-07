@@ -105,7 +105,12 @@ const recognition = [
 function Scene() {
   const canvas = useRef(null);
   useEffect(() => mountScene(canvas.current), []);
-  return <canvas ref={canvas} className="scene-canvas" aria-hidden="true" />;
+  return (
+    <div className="global-scene" aria-hidden="true">
+      <canvas ref={canvas} className="scene-canvas" />
+      <div className="scene-vignette" />
+    </div>
+  );
 }
 
 function SectionTitle({ index, eyebrow, title, copy }) {
@@ -150,6 +155,61 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const revealSelector = [
+      '.section-heading', '.intro-copy', '.dossier-card', '.metric-row',
+      '.timeline-item', '.investigation-card', '.capability-card',
+      '.credential-row', '.education-panel', '.recognition-feature',
+      '.recognition-list article', '.knowledge-inner > *', '.contact-card', '.contact-form',
+    ].join(',');
+    const revealElements = [...document.querySelectorAll(revealSelector)];
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -7% 0px', threshold: 0.08 });
+    revealElements.forEach((element) => {
+      element.classList.add('reveal');
+      revealObserver.observe(element);
+    });
+
+    const tiltElements = [...document.querySelectorAll('[data-tilt]')];
+    const canTilt = !reducedMotion && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const cleanups = [];
+    if (canTilt) {
+      tiltElements.forEach((element) => {
+        const onMove = (event) => {
+          const rect = element.getBoundingClientRect();
+          const x = (event.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+          const y = (event.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+          element.style.setProperty('--tilt-x', (y * -5.5).toFixed(2) + 'deg');
+          element.style.setProperty('--tilt-y', (x * 6.5).toFixed(2) + 'deg');
+          element.classList.add('tilt-active');
+        };
+        const onLeave = () => {
+          element.style.setProperty('--tilt-x', '0deg');
+          element.style.setProperty('--tilt-y', '0deg');
+          element.classList.remove('tilt-active');
+        };
+        element.addEventListener('pointermove', onMove, { passive: true });
+        element.addEventListener('pointerleave', onLeave, { passive: true });
+        cleanups.push(() => {
+          element.removeEventListener('pointermove', onMove);
+          element.removeEventListener('pointerleave', onLeave);
+        });
+      });
+    }
+
+    return () => {
+      revealObserver.disconnect();
+      cleanups.forEach((cleanup) => cleanup());
+    };
+  }, []);
+
   async function copyEmail() {
     try {
       await navigator.clipboard.writeText(EMAIL);
@@ -176,6 +236,12 @@ function App() {
 
   return (
     <>
+      <Scene />
+      <div className="scene-hud" aria-hidden="true">
+        <span>SECURITY ENVIRONMENT</span>
+        <strong>{active.toUpperCase()}</strong>
+        <i>LIVE / 3D</i>
+      </div>
       <div className="scroll-progress" ref={progress} />
       <header className="site-header">
         <a className="brand" href="#home" onClick={() => setMenuOpen(false)}>
@@ -190,12 +256,12 @@ function App() {
       </header>
 
       <main>
-        <section className="hero" id="home" data-section>
+        <section className="hero" id="home" data-section data-scene-index="0">
           <div className="hero-gridline" aria-hidden="true" />
           <div className="hero-copy">
             <div className="status-line"><i /> AVAILABLE FOR SECURITY ENGINEERING OPPORTUNITIES</div>
             <div className="eyebrow"><span>01</span> ENDPOINT SECURITY · SOC · DFIR · THREAT HUNTING</div>
-            <h1>Endpoint security.<br /><span>Incident response.</span><br /><em>Facts first.</em></h1>
+            <h1><span className="name-line">Rutvik Chavda.</span><br />Endpoint security.<br /><em>Evidence first.</em></h1>
             <p className="hero-lead">I'm <strong>Rutvik Chavda</strong>, a former Sophos Endpoint Security Engineer with <strong>3 years and 3 months</strong> of enterprise experience. I investigate endpoint signals, validate detections and turn technical evidence into clear response decisions.</p>
             <div className="hero-actions">
               <a className="button primary" href="#experience">Explore experience <span>↘</span></a>
@@ -210,7 +276,14 @@ function App() {
           </div>
           <div className="hero-visual">
             <div className="visual-glow" />
-            <Scene />
+            <div className="hero-emblem" aria-hidden="true">
+              <div className="emblem-orbit orbit-one" />
+              <div className="emblem-orbit orbit-two" />
+              <div className="emblem-orbit orbit-three" />
+              <div className="emblem-core"><div className="emblem-shield"><span>RC</span></div></div>
+              <div className="emblem-coordinate coordinate-a">NODE / 001</div>
+              <div className="emblem-coordinate coordinate-b">EDR TELEMETRY</div>
+            </div>
             <div className="scene-label label-top"><span>LIVE EVIDENCE GRAPH</span><b>SYS / 001</b></div>
             <div className="scene-label label-bottom"><i /> TELEMETRY LINKED <span>·</span> SIGNAL ACTIVE</div>
             <div className="floating-card card-a"><small>ENDPOINT SIGNAL</small><strong>EDR / XDR</strong><span>Detection context</span></div>
@@ -219,7 +292,7 @@ function App() {
           <a className="scroll-cue" href="#about"><span /> SCROLL TO EXPLORE</a>
         </section>
 
-        <section className="intro-section section-wrap" id="about" data-section>
+        <section className="intro-section section-wrap" id="about" data-section data-scene-index="1">
           <SectionTitle index="01 / PROFILE" eyebrow="A practical security engineer" title={<>Evidence over <span>assumptions.</span></>} copy="A practical security engineer working where endpoint telemetry becomes an investigation — and an investigation becomes a decision." />
           <div className="intro-grid">
             <div className="intro-copy">
@@ -228,7 +301,7 @@ function App() {
               <p>I value practical troubleshooting, precise documentation and root-cause analysis over tool-driven guesswork. I map findings to <strong>MITRE ATT&CK</strong> so investigative reasoning is clear, repeatable and useful to the teams making response decisions.</p>
               <div className="tag-cloud">{['Endpoint security', 'SOC operations', 'Incident response', 'DFIR', 'Threat hunting', 'EDR / XDR', 'Splunk SIEM', 'MITRE ATT&CK', 'Sysmon', 'Live Discover SQL'].map((tag) => <span key={tag}>{tag}</span>)}</div>
             </div>
-            <aside className="dossier-card">
+            <aside className="dossier-card" data-tilt>
               <div className="dossier-head"><span>ANALYST PROFILE / 001</span><b><i /> OPEN TO WORK</b></div>
               <div className="dossier-id"><div className="avatar">RC</div><div><strong>Rutvik Chavda</strong><small>Endpoint Security · DFIR · SOC</small></div></div>
               <dl>
@@ -249,11 +322,11 @@ function App() {
           </div>
         </section>
 
-        <section className="section-wrap" id="experience" data-section>
+        <section className="section-wrap" id="experience" data-section data-scene-index="2">
           <SectionTitle index="02 / EXPERIENCE" eyebrow="Professional experience" title={<>Ownership, from alert<br /><span>to outcome.</span></>} copy="Progression from endpoint security intern to L2/L3 technical support, supporting global enterprise customers and high-priority security cases." />
           <div className="timeline">
             {experience.map((item, index) => (
-              <article className="timeline-item" key={item.role}>
+              <article className="timeline-item" key={item.role} data-tilt>
                 <div className="timeline-index">{String(index + 1).padStart(2, '0')}<i /></div>
                 <div className="timeline-date">{item.period}<small>{item.duration}</small></div>
                 <div className="timeline-body">
@@ -267,13 +340,13 @@ function App() {
           </div>
         </section>
 
-        <section className="section-wrap" id="investigations" data-section>
+        <section className="section-wrap" id="investigations" data-section data-scene-index="3">
           <SectionTitle index="03 / INVESTIGATIONS" eyebrow="Investigation domains" title={<>The work <span>behind</span><br />the alert.</>} copy="Representative methods from enterprise endpoint security work. Client names, private telemetry and undisclosed incident details are intentionally excluded." />
           <div className="investigation-grid">
             {investigations.map((item) => {
               const isOpen = expanded === item.id;
               return (
-                <article className={isOpen ? 'investigation-card expanded' : 'investigation-card'} key={item.id}>
+                <article className={isOpen ? 'investigation-card expanded' : 'investigation-card'} key={item.id} data-tilt>
                   <div className="card-top"><span>DOMAIN / {item.id}</span><span className="card-orbit">◎</span></div>
                   <h3>{item.title}</h3>
                   <p>{item.summary}</p>
@@ -287,11 +360,11 @@ function App() {
           <p className="privacy-note"><span>⌑</span> These are representative workflows, not claims of public client case studies.</p>
         </section>
 
-        <section className="section-wrap" id="capabilities" data-section>
+        <section className="section-wrap" id="capabilities" data-section data-scene-index="4">
           <SectionTitle index="04 / CAPABILITIES" eyebrow="Technical capabilities" title={<>Tools matter.<br /><span>Reasoning matters more.</span></>} copy="A practical toolkit spanning endpoint detection, incident investigation, log analysis, security operations and automation." />
           <div className="capability-grid">
             {capabilities.map(([title, items], index) => (
-              <article className="capability-card" key={title}>
+              <article className="capability-card" key={title} data-tilt>
                 <div className="capability-head"><span>CAPABILITY / {String(index + 1).padStart(2, '0')}</span><b>↗</b></div>
                 <h3>{title}</h3>
                 <div className="capability-items">{items.map((item) => <span key={item}>{item}</span>)}</div>
@@ -300,7 +373,7 @@ function App() {
           </div>
         </section>
 
-        <section className="section-wrap" id="credentials" data-section>
+        <section className="section-wrap" id="credentials" data-section data-scene-index="5">
           <SectionTitle index="05 / CREDENTIALS" eyebrow="Professional credentials" title={<>Proof of work.<br /><span>Built on fundamentals.</span></>} copy="Professional security, Microsoft fundamentals and vendor credentials. Training courses and course-completion badges are not presented as certifications." />
           <div className="credentials-layout">
             <div className="credential-list">
@@ -312,7 +385,7 @@ function App() {
                 </div>
               ))}
             </div>
-            <aside className="education-panel">
+            <aside className="education-panel" data-tilt>
               <span className="panel-label">EDUCATION / 01</span>
               <div className="education-icon">∿</div>
               <h3>B.Tech — Computer Engineering</h3>
@@ -325,10 +398,10 @@ function App() {
           </div>
         </section>
 
-        <section className="section-wrap" id="recognition" data-section>
+        <section className="section-wrap" id="recognition" data-section data-scene-index="6">
           <SectionTitle index="06 / RECOGNITION" eyebrow="Community recognition" title={<>Work recognised<br /><span>by the community.</span></>} copy="Global support performance and sustained technical contribution to the Sophos community." />
           <div className="recognition-layout">
-            <div className="recognition-feature">
+            <div className="recognition-feature" data-tilt>
               <span>CY25 / OVERALL / GLOBAL</span>
               <strong>TOP <em>2</em></strong>
               <h3>Sophos Staff Community Contributor</h3>
@@ -336,29 +409,29 @@ function App() {
               <i>02</i>
             </div>
             <div className="recognition-list">
-              {recognition.map(([title, copy, meta]) => <article key={title}><div><h3>{title}</h3><p>{copy}</p><small>{meta}</small></div><span>↗</span></article>)}
+              {recognition.map(([title, copy, meta]) => <article key={title}><div><h3>{title}</h3><p>{copy}</p><small>{meta}</small>{title === 'Sophos Community Staff Spotlight' && <a className="recognition-source" href="https://community.sophos.com/b/community-blog/posts/sophos-community---staff-spotlight-rutvik-chavda" target="_blank" rel="noreferrer">Read the Sophos feature <span>↗</span></a>}</div><span>↗</span></article>)}
             </div>
           </div>
         </section>
 
-        <section className="knowledge-band" id="knowledge" data-section>
+        <section className="knowledge-band" id="knowledge" data-section data-scene-index="7">
           <div className="knowledge-inner">
             <div><div className="eyebrow"><span>07</span> TECHNICAL KNOWLEDGE</div><h2>Document what works.<br /><em>Share what matters.</em></h2></div>
             <div className="knowledge-copy"><strong>100<span>+</span></strong><small>TECHNICAL ARTICLES & GUIDES</small><p>My technical contributions cover endpoint policy tuning, Live Discover query patterns, false-positive root causes, product troubleshooting and MITRE ATT&CK-aligned investigation runbooks.</p><a href="https://medium.com/@chavdarutvik1849" target="_blank" rel="noreferrer">Read technical writing <span>↗</span></a></div>
           </div>
         </section>
 
-        <section className="section-wrap contact-section" id="contact" data-section>
+        <section className="section-wrap contact-section" id="contact" data-section data-scene-index="8">
           <SectionTitle index="08 / CONTACT" eyebrow="Open to the right opportunity" title={<>Let's talk<br /><span>security.</span></>} copy="I'm open to Endpoint Security Engineering, EDR/XDR, SOC Analyst, DFIR and Incident Response opportunities. If your team values evidence-led investigations, technical ownership and practical problem-solving, let's connect." />
           <div className="contact-grid">
-            <div className="contact-card">
+            <div className="contact-card" data-tilt>
               <span className="panel-label">DIRECT CHANNELS</span>
               <a href={'mailto:' + EMAIL}><small>EMAIL</small><strong>{EMAIL}</strong><span>↗</span></a>
               <a href="tel:+917226894089"><small>PHONE</small><strong>{PHONE}</strong><span>↗</span></a>
               <div className="social-links"><a href="https://www.linkedin.com/in/rutvik-chavda-584b37197/" target="_blank" rel="noreferrer">LinkedIn ↗</a><a href="https://github.com/RIK1849" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://medium.com/@chavdarutvik1849" target="_blank" rel="noreferrer">Medium ↗</a></div>
               <button className="copy-button" type="button" onClick={copyEmail}>{copied ? 'Email copied ✓' : 'Copy email +'}</button>
             </div>
-            <form className="contact-form" onSubmit={submitContact}>
+            <form className="contact-form" onSubmit={submitContact} data-tilt>
               <span className="panel-label">SECURE CHANNEL / 01</span>
               <label>Your name<input name="name" type="text" autoComplete="name" placeholder="Name" required /></label>
               <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@company.com" required /></label>
