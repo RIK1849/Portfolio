@@ -464,14 +464,22 @@ export function mountScene(canvas) {
 
   const render = () => {
     if (!visible || document.hidden) return;
+    if (reduceMotion) {
+      stages.forEach((group, index) => {
+        const weight = index === currentStage ? 1 : 0;
+        group.visible = weight > 0;
+        group.scale.setScalar(0.92 + weight * 0.08);
+        setGroupOpacity(group, weight);
+      });
+      renderer.render(scene, camera);
+      return;
+    }
     frame = requestAnimationFrame(render);
     const now = performance.now();
-    if (!reduceMotion && now - lastFrame < 32) return;
+    if (now - lastFrame < 32) return;
     lastFrame = now;
-    if (!reduceMotion) {
-      currentStage += (targetStage - currentStage) * 0.055;
-      if (Math.abs(targetStage - currentStage) < 0.001) currentStage = targetStage;
-    }
+    currentStage += (targetStage - currentStage) * 0.055;
+    if (Math.abs(targetStage - currentStage) < 0.001) currentStage = targetStage;
     stages.forEach((group, index) => {
       const weight = reduceMotion ? (index === currentStage ? 1 : 0) : Math.pow(Math.max(0, 1 - Math.abs(index - currentStage)), 1.7);
       group.visible = weight > 0.006;
