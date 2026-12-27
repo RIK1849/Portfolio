@@ -1,160 +1,339 @@
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const canvas = document.getElementById("particle-scene");
+import * as THREE from 'three';
 
-if (canvas && !reducedMotion) {
-  const ctx = canvas.getContext("2d", { alpha: true });
-  const mask = document.createElement("canvas");
-  const mctx = mask.getContext("2d", { willReadFrequently: true });
-  const particles = [];
-  const ambient = [];
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-  let width = 0, height = 0, dpr = 1, frame = 0, running = true;
-  const maskWidth = 620, maskHeight = 430;
+const canvas = document.getElementById('particle-field');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let renderer, scene, camera, points, dust, animationId = 0;
+let inView = true;
+let pointer = new THREE.Vector2(0, 0);
+let targetPointer = new THREE.Vector2(0, 0);
+let scrollProgress = 0;
+let resizeObserver;
+let visibilityObserver;
 
-  mask.width = maskWidth;
-  mask.height = maskHeight;
-  mctx.clearRect(0, 0, maskWidth, maskHeight);
-  mctx.fillStyle = "#fff";
-  mctx.textAlign = "center";
-  mctx.textBaseline = "middle";
-  mctx.font = "600 270px 'Space Grotesk', sans-serif";
-  mctx.fillText("RC", maskWidth / 2, maskHeight / 2 + 7);
-  const pixels = mctx.getImageData(0, 0, maskWidth, maskHeight).data;
+function makeParticleTitle() {
+  const source = document.createElement('canvas');
+  source.width = 1920;
+  source.height = 470;
+  const context = source.getContext('2d', { willReadFrequently: true });
+  context.clearRect(0, 0, source.width, source.height);
+  context.fillStyle = '#fff';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.font = '700 330px "Space Grotesk", Arial, sans-serif';
+  context.fillText('RUTVIK', 960, 245, 1770);
 
-  for (let y = 0; y < maskHeight; y += 7) {
-    for (let x = 0; x < maskWidth; x += 7) {
-      const alpha = pixels[(y * maskWidth + x) * 4 + 3];
-      if (alpha > 80) {
-        particles.push({
-          x: (x - maskWidth / 2) / maskHeight * 3.8,
-          y: (maskHeight / 2 - y) / maskHeight * 3.8,
-          z: (Math.random() - .5) * .8,
-          phase: Math.random() * Math.PI * 2,
-          size: .45 + Math.random() * .65,
+  const pixels = context.getImageData(0, 0, source.width, source.height).data;
+  const positions = [];
+  const seeds = [];
+  const tones = [];
+  for (let y = 40; y < source.height - 25; y += 4) {
+    for (let x = 35; x < source.width - 35; x += 4) {
+      const alpha = pixels[(y * source.width + x) * 4 + 3];
+      if (alpha > 150 && Math.random() > 0.055) {
+        positions.push(
+          ((x / source.width) - 0.5) * 9.4,
+          (0.5 - y / source.height) * 2.35,
+          (Math.random() - 0.5) * 0.75
+        );
+        seeds.push(Math.random() * Math.PI * 2);
+        tones.push(Math.random());
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 1));
+  geometry.setAttribute('aTone', new THREE.Float32BufferAttribute(tones, 1));
+  geometry.computeBoundingSphere();
+
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uPointer: { value: new THREE.Vector2(0, 0) },
+      uScroll: { value: 0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.5) }
+    },
+    vertexShader: `
+      uniform float uTime;
+      uniform vec2 uPointer;
+      uniform float uScroll;
+      uniform float uPixelRatio;
+      attribute float aSeed;
+      attribute float aTone;
+      varying float vAlpha;
+      varying float vTone;
+      void main() {
+        vec3 p = position;
+        float t = uTime * 0.42;
+        float drift = sin(p.x * 1.55 + t + aSeed) * 0.11
+                    + cos(p.y * 2.15 - t * 0.7 + aSeed) * 0.075;
+        p.z += drift;
+        vec2 delta = p.xy - uPointer * vec2(4.9, 2.6);
+        float distanceToPointer = length(delta);
+        float disturbance = exp(-distanceToPointer * 1.4) * 0.43;
+        p.xy += normalize(delta + vec2(0.0001)) * disturbance;
+        p.x += sin(t + p.y * 0.7 + aSeed) * (0.016 + uScroll * 0.025);
+        p.y += cos(t * 0.8 + p.x * 0.8) * 0.018;
+        vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        gl_PointSize = (1.15 + 1.5 * aTone) * uPixelRatio * (8.8 / max(1.0, -mvPosition.z));
+        vAlpha = 0.38 + 0.55 * (0.5 + 0.5 * sin(t * 1.5 + aSeed));
+        vTone = aTone;
+      }
+    `,
+    fragmentShader: `
+      varying float vAlpha;
+      varying float vTone;
+      void main() {
+        vec2 uv = gl_PointCoord - 0.5;
+        float d = length(uv);
+        float soft = 1.0 - smoothstep(0.12, 0.5, d);
+        vec3 cool = vec3(0.56, 0.62, 0.54);
+        vec3 light = vec3(0.88, 0.88, 0.81);
+        vec3 ember = vec3(0.61, 0.38, 0.29);
+        vec3 colour = mix(cool, light, smoothstep(0.3, 0.88, vTone));
+        colour = mix(colour, ember, smoothstep(0.94, 1.0, vTone) * 0.25);
+        gl_FragColor = vec4(colour, soft * vAlpha);
+        if (gl_FragColor.a < 0.025) discard;
+      }
+    `
+  });
+
+  points = new THREE.Points(geometry, material);
+  points.position.set(1.85, 0.18, 0);
+  points.scale.setScalar(1.04);
+  scene.add(points);
+}
+
+function makeDust() {
+  const count = 950;
+  const positions = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 2.8 + Math.random() * 5.7;
+    positions[i * 3] = Math.cos(angle) * radius;
+    positions[i * 3 + 1] = (Math.random() - 0.5) * 6.5;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 3.5 - 1.5;
+    sizes[i] = 0.4 + Math.random() * 0.7;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  const material = new THREE.PointsMaterial({
+    color: 0x959e8b,
+    size: 0.012,
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+    sizeAttenuation: true
+  });
+  dust = new THREE.Points(geometry, material);
+  scene.add(dust);
+}
+
+function startScene() {
+  if (!canvas || !window.WebGLRenderingContext) return;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: false,
+      powerPreference: 'low-power',
+      stencil: false,
+      depth: true
+    });
+    renderer.setClearColor(0x000000, 0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(39, 1, 0.1, 80);
+    camera.position.set(0, 0, 10.8);
+
+    makeParticleTitle();
+    makeDust();
+
+    const haloMaterial = new THREE.MeshBasicMaterial({
+      color: 0x9caa91,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.045,
+      depthWrite: false
+    });
+    const halo = new THREE.Mesh(new THREE.IcosahedronGeometry(2.72, 2), haloMaterial);
+    halo.position.set(1.85, 0.18, -1.1);
+    halo.rotation.set(0.3, 0.2, 0.1);
+    scene.add(halo);
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(1, rect.width);
+      const height = Math.max(1, rect.height);
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.position.z = width < 700 ? 13.2 : 10.8;
+      camera.updateProjectionMatrix();
+      points.scale.setScalar(width < 700 ? 0.82 : 1.04);
+      points.position.x = width < 700 ? 0.9 : 1.85;
+      points.material.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 1.5);
+      renderer.render(scene, camera);
+    }
+    resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(canvas);
+    resize();
+
+    canvas.addEventListener('pointermove', event => {
+      const rect = canvas.getBoundingClientRect();
+      targetPointer.set(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -(((event.clientY - rect.top) / rect.height) * 2 - 1)
+      );
+    }, { passive: true });
+    canvas.addEventListener('pointerleave', () => targetPointer.set(0, 0), { passive: true });
+
+    visibilityObserver = new IntersectionObserver(entries => {
+      inView = entries[0].isIntersecting;
+      if (inView && !reducedMotion) animate();
+      else cancelAnimationFrame(animationId);
+    }, { threshold: 0.01 });
+    visibilityObserver.observe(canvas);
+
+    function animate(time = 0) {
+      cancelAnimationFrame(animationId);
+      if (!inView || document.hidden || reducedMotion) return;
+      points.material.uniforms.uTime.value = time * 0.001;
+      points.material.uniforms.uPointer.value.lerp(targetPointer, 0.045);
+      points.material.uniforms.uScroll.value = scrollProgress;
+      points.rotation.z = Math.sin(time * 0.00011) * 0.012;
+      halo.rotation.y = time * 0.000035;
+      halo.rotation.x = 0.3 + Math.sin(time * 0.00012) * 0.045;
+      dust.rotation.y = time * 0.000018;
+      renderer.render(scene, camera);
+      animationId = requestAnimationFrame(animate);
+    }
+    window.addEventListener('scroll', () => {
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      scrollProgress = Math.min(1, window.scrollY / max);
+    }, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) cancelAnimationFrame(animationId);
+      else if (inView && !reducedMotion) animate();
+    });
+    if (!reducedMotion) animate();
+  } catch (error) {
+    canvas.classList.add('scene-fallback');
+    console.warn('Particle scene unavailable; semantic content remains available.', error);
+  }
+}
+startScene();
+
+const nav = document.querySelector('.primary-nav');
+const navLinks = document.querySelectorAll('.primary-nav a');
+const soundButton = document.getElementById('sound-toggle');
+const soundLabel = document.getElementById('sound-label');
+let audioContext;
+let masterGain;
+let activeOscillators = [];
+let soundEnabled = false;
+
+function stopAmbient() {
+  if (!audioContext || !masterGain) return;
+  masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.18);
+  window.setTimeout(() => {
+    activeOscillators.forEach(oscillator => {
+      try { oscillator.stop(); } catch {}
+    });
+    activeOscillators = [];
+    audioContext?.suspend();
+  }, 900);
+}
+async function toggleAmbient() {
+  if (soundEnabled) {
+    soundEnabled = false;
+    stopAmbient();
+    soundButton.setAttribute('aria-pressed', 'false');
+    soundButton.setAttribute('aria-label', 'Enable ambient sound');
+    soundLabel.textContent = 'SOUND OFF';
+    return;
+  }
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) {
+    soundLabel.textContent = 'SOUND UNAVAILABLE';
+    return;
+  }
+  audioContext ||= new AudioContextClass();
+  if (audioContext.state === 'suspended') await audioContext.resume();
+  masterGain = audioContext.createGain();
+  masterGain.gain.setValueAtTime(0, audioContext.currentTime);
+  masterGain.gain.setTargetAtTime(0.018, audioContext.currentTime, 0.65);
+  masterGain.connect(audioContext.destination);
+  [55, 82.41, 110.2].forEach((frequency, index) => {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const filter = audioContext.createBiquadFilter();
+    oscillator.type = index === 1 ? 'triangle' : 'sine';
+    oscillator.frequency.value = frequency;
+    filter.type = 'lowpass';
+    filter.frequency.value = 170 + index * 45;
+    gain.gain.value = index === 0 ? 0.55 : 0.18;
+    oscillator.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+    oscillator.start();
+    activeOscillators.push(oscillator);
+  });
+  soundEnabled = true;
+  soundButton.setAttribute('aria-pressed', 'true');
+  soundButton.setAttribute('aria-label', 'Disable ambient sound');
+  soundLabel.textContent = 'SOUND ON';
+}
+soundButton?.addEventListener('click', toggleAmbient);
+
+const menuTrigger = document.querySelector('.menu-trigger');
+if (menuTrigger && nav) {
+  menuTrigger.addEventListener('click', () => nav.classList.toggle('open'));
+}
+navLinks.forEach(link => link.addEventListener('click', () => {
+  nav?.classList.remove('open');
+}));
+
+const observedSections = document.querySelectorAll('main section[id]');
+if ('IntersectionObserver' in window) {
+  const sectionObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(link => {
+          if (link.getAttribute('href') === '#' + entry.target.id) link.classList.add('active');
+          else link.classList.remove('active');
         });
       }
-    }
-  }
-  for (let i = 0; i < 165; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = 1.75 + Math.random() * 1.3;
-    ambient.push({ x: Math.cos(a) * r, y: (Math.random() - .5) * 2.8, z: Math.sin(a) * r, size: .45 + Math.random() * .7, phase: Math.random() * 7 });
-  }
+    });
+  }, { rootMargin: '-35% 0px -55% 0px' });
+  observedSections.forEach(section => sectionObserver.observe(section));
 
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
-    width = Math.max(1, rect.width);
-    height = Math.max(1, rect.height);
-    dpr = Math.min(window.devicePixelRatio || 1, 1.7);
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function project(p, angleY, angleX, scale, focal, time) {
-    const wobble = Math.sin(time * .00045 + p.phase) * .018;
-    const x = p.x, y = p.y, z = p.z + wobble;
-    const x1 = x * Math.cos(angleY) - z * Math.sin(angleY);
-    const z1 = x * Math.sin(angleY) + z * Math.cos(angleY);
-    const y1 = y * Math.cos(angleX) - z1 * Math.sin(angleX);
-    const z2 = y * Math.sin(angleX) + z1 * Math.cos(angleX);
-    const perspective = focal / (focal + z2 * .16);
-    return { x: width * .52 + x1 * scale * perspective, y: height * .51 - y1 * scale * perspective, z: z2, s: perspective };
-  }
-
-  function draw(time) {
-    if (!running) return;
-    ctx.clearRect(0, 0, width, height);
-    pointer.x += (pointer.tx - pointer.x) * .035;
-    pointer.y += (pointer.ty - pointer.y) * .035;
-    const auto = time * .00011;
-    const ay = auto + pointer.x * .22;
-    const ax = -.09 + pointer.y * .12;
-    const scale = Math.min(width * .215, height * .46);
-    const focal = 5.4;
-    const points = particles.map(p => ({ p, q: project(p, ay, ax, scale, focal, time) }));
-    const far = points.filter(v => v.q.z > -.05);
-    for (let i = 0; i < far.length; i += 22) {
-      const a = far[i].q, b = far[Math.min(i + 5, far.length - 1)].q;
-      const dist = Math.hypot(a.x - b.x, a.y - b.y);
-      if (dist < 18) {
-        ctx.strokeStyle = "rgba(191,211,185,.11)";
-        ctx.lineWidth = .55;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      }
-    }
-    const ordered = points.sort((a, b) => a.q.z - b.q.z);
-    for (const item of ordered) {
-      const q = item.q;
-      const alpha = Math.max(.12, Math.min(.86, .47 + (q.z + .8) * .17));
-      const radius = item.p.size * Math.max(.55, q.s);
-      ctx.fillStyle = q.z > .3 ? "rgba(197,217,189," + alpha + ")" : "rgba(220,226,215," + alpha + ")";
-      ctx.beginPath(); ctx.arc(q.x, q.y, radius, 0, Math.PI * 2); ctx.fill();
-    }
-    for (const p of ambient) {
-      const q = project(p, ay * .62, ax * .8, scale, focal, time);
-      ctx.fillStyle = "rgba(184,202,177," + (.12 + (Math.sin(time * .001 + p.phase) + 1) * .08) + ")";
-      ctx.beginPath(); ctx.arc(q.x, q.y, p.size * .75, 0, Math.PI * 2); ctx.fill();
-    }
-    frame = requestAnimationFrame(draw);
-  }
-
-  resize();
-  const observer = new ResizeObserver(resize);
-  observer.observe(canvas);
-  canvas.addEventListener("pointermove", event => {
-    const rect = canvas.getBoundingClientRect();
-    pointer.tx = (event.clientX - rect.left) / rect.width - .5;
-    pointer.ty = (event.clientY - rect.top) / rect.height - .5;
-  }, { passive: true });
-  canvas.addEventListener("pointerleave", () => { pointer.tx = 0; pointer.ty = 0; }, { passive: true });
-  const visibility = new IntersectionObserver(entries => {
-    const visible = entries[0].isIntersecting;
-    if (visible && !running) { running = true; frame = requestAnimationFrame(draw); }
-    if (!visible && running) { running = false; cancelAnimationFrame(frame); }
-  });
-  visibility.observe(canvas);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { cancelAnimationFrame(frame); running = false; }
-    else if (!running && canvas.getBoundingClientRect().bottom > 0) { running = true; frame = requestAnimationFrame(draw); }
-  });
-  frame = requestAnimationFrame(draw);
-} else if (canvas) {
-  canvas.style.opacity = ".25";
-}
-
-const menuButton = document.querySelector(".menu-toggle");
-const navigation = document.querySelector(".site-nav");
-if (menuButton && navigation) {
-  menuButton.addEventListener("click", () => {
-    const open = menuButton.getAttribute("aria-expanded") !== "true";
-    menuButton.setAttribute("aria-expanded", String(open));
-    menuButton.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
-    navigation.classList.toggle("is-open", open);
-  });
-  navigation.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
-    navigation.classList.remove("is-open");
-    menuButton.setAttribute("aria-expanded", "false");
-    menuButton.setAttribute("aria-label", "Open navigation");
-  }));
-}
-
-const revealTargets = document.querySelectorAll(".section-heading,.body-copy,.profile-aside,.experience-item,.focus-item,.skill-group,.recognition-feature,.recognition-list>div,.credential-grid>div,.writing-content,.contact-main,.contact-bottom");
-if (!reducedMotion && "IntersectionObserver" in window) {
+  const revealTargets = document.querySelectorAll('.section-intro,.archive-entry,.timeline-row,.profile-copy,.profile-card,.capability-grid article,.recognition-main,.recognition-rows>div,.credentials,.education-line,.contact-body');
   const revealObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
-        entry.target.classList.add("is-visible");
+        entry.target.classList.add('in-view');
         revealObserver.unobserve(entry.target);
       }
     });
-  }, { threshold: .08, rootMargin: "0px 0px -35px 0px" });
-  revealTargets.forEach((element, index) => {
-    element.classList.add("reveal");
-    element.style.transitionDelay = Math.min(index % 4, 3) * 65 + "ms";
-    revealObserver.observe(element);
+  }, { threshold: 0.08, rootMargin: '0px 0px -28px 0px' });
+  revealTargets.forEach((target, index) => {
+    target.classList.add('reveal');
+    target.style.transitionDelay = (index % 3) * 75 + 'ms';
+    revealObserver.observe(target);
   });
 }
+const year = document.getElementById('year');
+if (year) year.textContent = new Date().getFullYear();
 
-const year = document.getElementById("year");
-if (year) year.textContent = String(new Date().getFullYear());
+window.addEventListener('pagehide', () => {
+  cancelAnimationFrame(animationId);
+  visibilityObserver?.disconnect();
+  resizeObserver?.disconnect();
+  activeOscillators.forEach(oscillator => { try { oscillator.stop(); } catch {} });
+  audioContext?.close();
+});
