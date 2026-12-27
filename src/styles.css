@@ -1245,3 +1245,89 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   .visual-siem { padding: 13px; }
   .siem-radar { width: 122px; }
 }
+
+
+/* Résumé access: one clear, direct PDF action at the points recruiters look. */
+.primary-nav .resume-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px;
+  border: 1px solid rgba(218, 228, 238, .32);
+  color: #edf2f6;
+  transition: background .25s, border-color .25s, color .25s;
+}
+.primary-nav .resume-nav-link:hover {
+  border-color: rgba(235, 242, 248, .72);
+  background: rgba(215, 228, 240, .08);
+  color: #fff;
+}
+.hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 28px;
+  margin-top: 34px;
+}
+.hero-actions .hero-enter-link { margin-top: 0; }
+.hero-resume-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 6px;
+  border-bottom: 1px solid rgba(211, 223, 234, .28);
+  color: rgba(229, 236, 242, .82);
+  font: 9px var(--mono);
+  letter-spacing: .14em;
+  pointer-events: auto;
+  transition: color .25s, border-color .25s;
+}
+.hero-resume-link:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, .9);
+}
+.hero-resume-link span {
+  color: #9eafbf;
+  font-size: 8px;
+}
+.contact-resume-link {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 26px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-strong);
+  color: #d9e2e9;
+  font: 9px var(--mono);
+  letter-spacing: .13em;
+  transition: color .2s, border-color .2s;
+}
+.contact-resume-link:hover {
+  color: #fff;
+  border-color: #fff;
+}
+@media (max-width: 760px) {
+  .primary-nav .resume-nav-link {
+    align-self: flex-start;
+    margin-top: 12px;
+  }
+  .hero-actions {
+    gap: 15px 24px;
+    margin-top: 28px;
+  }
+  .hero-resume-link,
+  .hero-enter-link {
+    font-size: 8px;
+  }
+  .contact-resume-link {
+    font-size: 8px;
+  }
+}
+@media (max-width: 390px) {
+  .hero-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
