@@ -1,16 +1,15 @@
 # Rutvik Chavda — Security Engineering Portfolio
 
-A responsive, single-page portfolio for endpoint security engineering, investigations and defensive security. The visual direction is editorial and minimal: oversized typography, muted colour, deliberate motion and a custom interactive 3D network visual.
+A cinematic, responsive security-engineering portfolio with an interactive Three.js particle title, optional original ambient audio, editorial investigation archive, professional experience, verified credentials and recruiter-readable content.
 
 ## Stack
-
-- Semantic HTML
-- CSS (responsive layout, reduced-motion support and scroll reveals)
-- Vanilla JavaScript and Canvas 2D for the interactive 3D-style network scene
-- Vite for local development and production builds
+- Vite
+- Three.js (dynamically imported for the WebGL scene)
+- Semantic, server-delivered HTML content
+- Responsive CSS with reduced-motion support
+- Vanilla JavaScript for interaction and original optional Web Audio ambience
 
 ## Run locally
-
 Requirements: Node.js 20.19+ or 22.12+ and npm.
 
 ```bash
@@ -18,37 +17,40 @@ npm install
 npm run dev
 ```
 
-Build and preview the production site:
+Build and preview:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-The production files are written to `dist/`.
+Vite outputs production files to `dist/`.
 
-## Vercel deployment
-
-The existing repository is configured for Vite. Use these settings if the project needs to be reconfigured:
-
-- Framework preset: **Vite**
+## Deployment
+The repository is connected to Vercel:
+- Framework preset: Vite
 - Install command: `npm install`
 - Build command: `npm run build`
 - Output directory: `dist`
 - Root directory: repository root
-- Environment variables: none
 
-Deployments from the `main` branch are expected to publish through the connected Vercel project. Keep the existing `www.rutvikchavda.com` custom-domain assignment and DNS configuration in place.
+The existing custom-domain assignment for `www.rutvikchavda.com` remains in place.
+
+## Performance and accessibility
+- Three.js is loaded as a dynamic import, separate from the initial HTML/CSS payload.
+- The particle animation pauses when it is outside the viewport or the page is hidden.
+- Renderer pixel ratio is capped to avoid excessive GPU load.
+- The page honours `prefers-reduced-motion`.
+- Ambient sound is off by default and requires explicit user interaction.
+- Navigation, headings, experience, credentials and investigation content remain semantic HTML without requiring JavaScript to read.
+
+## Search and recruiter readability
+- Canonical URL, title and meta description.
+- Open Graph and Twitter preview metadata.
+- Person JSON-LD structured data.
+- XML sitemap and robots.txt.
+- Searchable job titles, skills, employment dates and education.
+- Résumé PDF linked from the hero and profile file card.
 
 ## Content integrity
-
-Professional experience is kept separate from personal learning and lab practice. The website does not publish customer names, case data or confidential operational details. Add public credential-verification links and sanitised investigation write-ups only when they are available.
-
-## Main files
-
-- `index.html` — page content and SEO metadata
-- `styles.css` — visual system and responsive styling
-- `main.js` — interactive network visual and UI behaviour
-- `public/favicon.svg` — site icon
-- `public/og-image.svg` — social sharing preview
-- `vercel.json` — response security headers
+Professional experience, recognition and credentials are separated from lab learning and personal practice. Investigation entries describe methods, not undisclosed customer incidents or invented client outcomes. Only confirmed credentials are shown.

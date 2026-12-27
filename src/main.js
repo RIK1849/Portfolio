@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+let THREE;
 
 const canvas = document.getElementById('particle-field');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -134,9 +134,11 @@ function makeDust() {
   scene.add(dust);
 }
 
-function startScene() {
+async function startScene() {
   if (!canvas || !window.WebGLRenderingContext) return;
   try {
+    THREE = await import('three');
+    try { await document.fonts?.load?.('700 330px "Space Grotesk"'); } catch {}
     renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
@@ -292,10 +294,17 @@ soundButton?.addEventListener('click', toggleAmbient);
 
 const menuTrigger = document.querySelector('.menu-trigger');
 if (menuTrigger && nav) {
-  menuTrigger.addEventListener('click', () => nav.classList.toggle('open'));
+  menuTrigger.addEventListener('click', () => {
+    const open = menuTrigger.getAttribute('aria-expanded') !== 'true';
+    menuTrigger.setAttribute('aria-expanded', String(open));
+    menuTrigger.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    nav.classList.toggle('open', open);
+  });
 }
 navLinks.forEach(link => link.addEventListener('click', () => {
   nav?.classList.remove('open');
+  menuTrigger?.setAttribute('aria-expanded', 'false');
+  menuTrigger?.setAttribute('aria-label', 'Open navigation');
 }));
 
 const observedSections = document.querySelectorAll('main section[id]');
