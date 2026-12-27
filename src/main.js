@@ -191,6 +191,7 @@ async function initialiseVisuals() {
     await document.fonts?.load?.('600 100px "Space Grotesk"');
     introParticles = new ParticleWord(introCanvas, 'rutvik');
     heroParticles = new ParticleWord(heroCanvas, "I'm Rutvik.", { hero: true });
+    if (!introParticles?.ctx || !heroParticles?.ctx) throw new Error('Canvas 2D context unavailable');
     document.body.classList.remove('no-particle-support');
   } catch (error) {
     document.body.classList.add('no-particle-support');
