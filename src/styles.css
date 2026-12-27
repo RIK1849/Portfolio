@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
+500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
 
 :root {
   color-scheme: dark;
@@ -991,4 +991,42 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   .status-pulse, .ticker-track, .sound-bars i { animation: none !important; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .hero-center { animation: none; }
+}
+
+/* Small finishing details and graceful fallbacks */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 700;
+  padding: 9px 13px;
+  background: #eef2f5;
+  color: #080b0f;
+  transform: translateY(-150%);
+}
+.skip-link:focus { transform: translateY(0); }
+.overline {
+  margin: 0;
+  color: #adb9c4;
+  font: 9px var(--mono);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+@keyframes equalize {
+  from { height: 3px; }
+  to { height: 12px; }
+}
+.intro-word-fallback,
+.hero-word-fallback { display: none; }
+.no-particle-support .intro-word-fallback {
+  display: block;
+  color: #e9edf1;
+  font: 600 clamp(54px, 8vw, 104px)/1 var(--display);
+  letter-spacing: -.075em;
+}
+.no-particle-support .hero-word-fallback {
+  display: block;
+  color: #e9edf1;
+  font: 600 clamp(58px, 8vw, 112px)/1 var(--display);
+  letter-spacing: -.075em;
 }
