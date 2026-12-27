@@ -4,8 +4,7 @@ const canvas = document.getElementById('particle-field');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let renderer, scene, camera, points, dust, animationId = 0;
 let inView = true;
-let pointer = new THREE.Vector2(0, 0);
-let targetPointer = new THREE.Vector2(0, 0);
+let targetPointer;
 let scrollProgress = 0;
 let resizeObserver;
 let visibilityObserver;
@@ -138,6 +137,7 @@ async function startScene() {
   if (!canvas || !window.WebGLRenderingContext) return;
   try {
     THREE = await import('three');
+    targetPointer = new THREE.Vector2(0, 0);
     try { await document.fonts?.load?.('700 330px "Space Grotesk"'); } catch {}
     renderer = new THREE.WebGLRenderer({
       canvas,
