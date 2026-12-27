@@ -204,24 +204,31 @@ const intro = document.getElementById('intro-screen');
 const entryButtons = document.querySelectorAll('[data-entry]');
 const soundButton = document.getElementById('sound-toggle');
 const soundLabel = document.getElementById('sound-label');
+const soundStopButton = document.getElementById('sound-stop');
 const nav = document.querySelector('.primary-nav');
 const navLinks = document.querySelectorAll('.primary-nav a');
 const menuTrigger = document.querySelector('.menu-trigger');
 
 
+
 let audioContext;
 let masterGain;
-let soundNodes = [];
+let audioNodes = [];
 let soundEnabled = false;
+let fadeFrame = 0;
+let filterLfo;
+let filterLfoGain;
 
-function makeReverb(context) {
-  const length = Math.floor(context.sampleRate * 2.8);
+function createSoftReverb(context) {
+  const seconds = 3.6;
+  const length = Math.floor(context.sampleRate * seconds);
   const impulse = context.createBuffer(2, length, context.sampleRate);
   for (let channel = 0; channel < 2; channel++) {
     const data = impulse.getChannelData(channel);
     for (let i = 0; i < length; i++) {
-      const decay = Math.pow(1 - i / length, 2.7);
-      data[i] = (Math.random() * 2 - 1) * decay * (channel === 0 ? 1 : 0.92);
+      const progress = i / length;
+      const diffuse = Math.random() * 2 - 1;
+      data[i] = diffuse * Math.pow(1 - progress, 3.6) * 0.55;
     }
   }
   const convolver = context.createConvolver();
@@ -229,140 +236,154 @@ function makeReverb(context) {
   return convolver;
 }
 
+function fadeAmbientTo(target, duration = 3, onComplete) {
+  if (!masterGain) {
+    onComplete?.();
+    return;
+  }
+
+  cancelAnimationFrame(fadeFrame);
+  const startedAt = performance.now();
+  const from = masterGain.gain.value;
+  const span = Math.max(1, duration * 1000);
+
+  const step = now => {
+    const progress = Math.min(1, (now - startedAt) / span);
+    // Smoothstep avoids an abrupt start or stop, even if the user clicks twice.
+    const eased = progress * progress * (3 - 2 * progress);
+    masterGain.gain.value = from + (target - from) * eased;
+    if (progress < 1) {
+      fadeFrame = requestAnimationFrame(step);
+    } else {
+      fadeFrame = 0;
+      masterGain.gain.value = target;
+      onComplete?.();
+    }
+  };
+
+  fadeFrame = requestAnimationFrame(step);
+}
+
+function buildAmbientSound(context) {
+  masterGain = context.createGain();
+  masterGain.gain.value = 0;
+  masterGain.connect(context.destination);
+
+  const dryGain = context.createGain();
+  dryGain.gain.value = 0.84;
+  const reverb = createSoftReverb(context);
+  const wetGain = context.createGain();
+  wetGain.gain.value = 0.16;
+  const lowPass = context.createBiquadFilter();
+  lowPass.type = 'lowpass';
+  lowPass.frequency.value = 1420;
+  lowPass.Q.value = 0.32;
+
+  dryGain.connect(masterGain);
+  reverb.connect(wetGain);
+  wetGain.connect(masterGain);
+
+  // A warm D-minor add9 pad: rounded sine voices, no hiss, no beat and no sharp transients.
+  // The register stays in the midrange so it remains audible on ordinary laptop speakers.
+  const notes = [
+    { hz: 146.83, level: 0.34, pan: -0.24 },
+    { hz: 220.00, level: 0.27, pan: 0.22 },
+    { hz: 261.63, level: 0.22, pan: -0.08 },
+    { hz: 329.63, level: 0.17, pan: 0.16 },
+    { hz: 392.00, level: 0.095, pan: -0.18 },
+    { hz: 440.00, level: 0.055, pan: 0.2 }
+  ];
+
+  notes.forEach((note, index) => {
+    const oscillator = context.createOscillator();
+    const voiceGain = context.createGain();
+    const panner = context.createStereoPanner();
+
+    oscillator.type = 'sine';
+    oscillator.frequency.value = note.hz;
+    oscillator.detune.value = index % 2 === 0 ? -1.7 : 1.4;
+    voiceGain.gain.value = note.level;
+    panner.pan.value = note.pan;
+
+    oscillator.connect(voiceGain);
+    voiceGain.connect(panner);
+    panner.connect(lowPass);
+    oscillator.start();
+    audioNodes.push(oscillator);
+  });
+
+  // A quiet fifth above the chord adds air without turning the ambience into a melody.
+  const overtone = context.createOscillator();
+  const overtoneGain = context.createGain();
+  const overtonePan = context.createStereoPanner();
+  overtone.type = 'sine';
+  overtone.frequency.value = 587.33;
+  overtone.detune.value = 1.2;
+  overtoneGain.gain.value = 0.018;
+  overtonePan.pan.value = 0.32;
+  overtone.connect(overtoneGain);
+  overtoneGain.connect(overtonePan);
+  overtonePan.connect(lowPass);
+  overtone.start();
+  audioNodes.push(overtone);
+
+  lowPass.connect(dryGain);
+  lowPass.connect(reverb);
+
+  // Very slow filter drift adds movement without an audible wobble.
+  filterLfo = context.createOscillator();
+  filterLfoGain = context.createGain();
+  filterLfo.type = 'sine';
+  filterLfo.frequency.value = 0.028;
+  filterLfoGain.gain.value = 175;
+  filterLfo.connect(filterLfoGain);
+  filterLfoGain.connect(lowPass.frequency);
+  filterLfo.start();
+  audioNodes.push(filterLfo);
+}
+
 async function enableAmbientSound() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return false;
+  if (soundEnabled) return true;
 
   try {
-    if (audioContext && audioContext.state !== 'closed') {
-      await audioContext.close();
-    }
-    audioContext = new AudioContextClass();
-    await audioContext.resume();
-
-    const context = audioContext;
-    masterGain = context.createGain();
-    masterGain.gain.setValueAtTime(0.0001, context.currentTime);
-    masterGain.gain.exponentialRampToValueAtTime(0.2, context.currentTime + 2.8);
-    masterGain.connect(context.destination);
-
-    const dry = context.createGain();
-    dry.gain.value = 0.78;
-    dry.connect(masterGain);
-
-    const reverb = makeReverb(context);
-    const wet = context.createGain();
-    wet.gain.value = 0.34;
-    reverb.connect(wet);
-    wet.connect(masterGain);
-
-    const frequencies = [
-      { hz: 55, type: 'sine', gain: 0.34, detune: -3 },
-      { hz: 82.41, type: 'triangle', gain: 0.16, detune: 2 },
-      { hz: 110, type: 'sine', gain: 0.10, detune: -1 },
-      { hz: 164.81, type: 'sine', gain: 0.055, detune: 3 },
-      { hz: 220, type: 'sine', gain: 0.045, detune: -2 },
-      { hz: 293.66, type: 'triangle', gain: 0.026, detune: 2 },
-      { hz: 392, type: 'sine', gain: 0.012, detune: -1 }
-    ];
-
-    frequencies.forEach((voice, index) => {
-      const oscillator = context.createOscillator();
-      const voiceGain = context.createGain();
-      const filter = context.createBiquadFilter();
-      oscillator.type = voice.type;
-      oscillator.frequency.value = voice.hz;
-      oscillator.detune.value = voice.detune;
-      filter.type = 'lowpass';
-      filter.frequency.value = 260 + index * 115;
-      filter.Q.value = 0.35;
-      voiceGain.gain.value = voice.gain;
-      oscillator.connect(filter);
-      filter.connect(voiceGain);
-      voiceGain.connect(dry);
-      voiceGain.connect(reverb);
-      oscillator.start();
-      soundNodes.push(oscillator);
-
-      const lfo = context.createOscillator();
-      const lfoGain = context.createGain();
-      lfo.frequency.value = 0.035 + index * 0.012;
-      lfoGain.gain.value = 1.7 + index * 0.55;
-      lfo.connect(lfoGain);
-      lfoGain.connect(oscillator.detune);
-      lfo.start();
-      soundNodes.push(lfo);
-    });
-
-    // Filtered noise adds a soft, moving air texture above the low tonal bed.
-    const noiseBuffer = context.createBuffer(1, context.sampleRate * 3, context.sampleRate);
-    const noiseData = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < noiseData.length; i++) {
-      noiseData[i] = Math.random() * 2 - 1;
-    }
-    const noise = context.createBufferSource();
-    noise.buffer = noiseBuffer;
-    noise.loop = true;
-
-    const noiseFilter = context.createBiquadFilter();
-    noiseFilter.type = 'bandpass';
-    noiseFilter.frequency.value = 1250;
-    noiseFilter.Q.value = 0.55;
-
-    const noiseGain = context.createGain();
-    noiseGain.gain.value = 0.045;
-    noise.connect(noiseFilter);
-    noiseFilter.connect(noiseGain);
-    noiseGain.connect(dry);
-    noiseGain.connect(reverb);
-    noise.start();
-    soundNodes.push(noise);
-
-    // A slow amplitude drift gives the atmosphere motion without a beat or melody.
-    const movement = context.createOscillator();
-    const movementGain = context.createGain();
-    movement.frequency.value = 0.075;
-    movementGain.gain.value = 0.012;
-    movement.connect(movementGain);
-    movementGain.connect(noiseGain.gain);
-    movement.start();
-    soundNodes.push(movement);
+    audioContext ||= new AudioContextClass();
+    if (!masterGain) buildAmbientSound(audioContext);
+    if (audioContext.state === 'suspended') await audioContext.resume();
 
     soundEnabled = true;
+    updateSoundControl();
+    fadeAmbientTo(0.22, 4.2);
     return true;
   } catch (error) {
-    console.warn('Ambient audio could not start:', error);
     soundEnabled = false;
+    updateSoundControl();
+    console.warn('Ambient audio could not start:', error);
     return false;
   }
 }
 
 async function disableAmbientSound() {
   soundEnabled = false;
-  if (!audioContext || !masterGain) return;
-  const context = audioContext;
-  const gain = masterGain;
-  try {
-    gain.gain.cancelScheduledValues(context.currentTime);
-    gain.gain.setTargetAtTime(0.0001, context.currentTime, 0.18);
-  } catch {}
+  updateSoundControl();
 
-  window.setTimeout(async () => {
-    soundNodes.forEach(node => { try { node.stop(); } catch {} });
-    soundNodes = [];
-    try { await context.close(); } catch {}
-    if (audioContext === context) {
-      audioContext = null;
-      masterGain = null;
-    }
-  }, 1050);
+  if (!audioContext || !masterGain) return;
+  fadeAmbientTo(0, 1.15, () => {
+    if (audioContext?.state === 'running') audioContext.suspend();
+  });
 }
 
 function updateSoundControl() {
-  if (!soundButton) return;
-  soundButton.setAttribute('aria-pressed', String(soundEnabled));
-  soundButton.setAttribute('aria-label', soundEnabled ? 'Disable ambient sound' : 'Enable ambient sound');
-  if (soundLabel) soundLabel.textContent = soundEnabled ? 'SOUND ON' : 'SOUND OFF';
+  if (soundButton) {
+    soundButton.setAttribute('aria-pressed', String(soundEnabled));
+    soundButton.setAttribute('aria-label', soundEnabled ? 'Ambient sound is on. Click to turn it off.' : 'Ambient sound is off. Click to turn it on.');
+    if (soundLabel) soundLabel.textContent = soundEnabled ? 'SOUND ON' : 'SOUND OFF';
+  }
+  if (soundStopButton) {
+    soundStopButton.hidden = !soundEnabled;
+    soundStopButton.setAttribute('aria-hidden', String(!soundEnabled));
+  }
 }
 
 async function enterPortfolio(withSound) {
@@ -370,7 +391,10 @@ async function enterPortfolio(withSound) {
     const started = await enableAmbientSound();
     const status = document.querySelector('.intro-status');
     if (!started && status) status.textContent = 'AUDIO UNAVAILABLE · ENTERING IN SILENCE';
+  } else {
+    await disableAmbientSound();
   }
+
   if (intro) {
     intro.classList.add('is-leaving');
     intro.setAttribute('aria-hidden', 'true');
@@ -398,7 +422,10 @@ document.addEventListener('keydown', event => {
 soundButton?.addEventListener('click', async () => {
   if (soundEnabled) await disableAmbientSound();
   else await enableAmbientSound();
-  updateSoundControl();
+});
+
+soundStopButton?.addEventListener('click', () => {
+  disableAmbientSound();
 });
 
 if (menuTrigger && nav) {
@@ -451,7 +478,8 @@ if (year) year.textContent = new Date().getFullYear();
 window.addEventListener('pagehide', () => {
   introParticles?.destroy();
   heroParticles?.destroy();
-  soundNodes.forEach(node => { try { node.stop(); } catch {} });
-  soundNodes = [];
+  cancelAnimationFrame(fadeFrame);
+  audioNodes.forEach(node => { try { node.stop(); } catch {} });
+  audioNodes = [];
   audioContext?.close();
 });
