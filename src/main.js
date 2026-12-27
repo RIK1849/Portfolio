@@ -1,298 +1,299 @@
-let THREE;
-
-const canvas = document.getElementById('particle-field');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let renderer, scene, camera, points, dust, animationId = 0;
-let inView = true;
-let targetPointer;
-let scrollProgress = 0;
-let resizeObserver;
-let visibilityObserver;
 
-function makeParticleTitle() {
-  const source = document.createElement('canvas');
-  source.width = 1920;
-  source.height = 470;
-  const context = source.getContext('2d', { willReadFrequently: true });
-  context.clearRect(0, 0, source.width, source.height);
-  context.fillStyle = '#fff';
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.font = '700 330px "Space Grotesk", Arial, sans-serif';
-  context.fillText('RUTVIK', 960, 245, 1770);
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-  const pixels = context.getImageData(0, 0, source.width, source.height).data;
-  const positions = [];
-  const seeds = [];
-  const tones = [];
-  for (let y = 40; y < source.height - 25; y += 4) {
-    for (let x = 35; x < source.width - 35; x += 4) {
-      const alpha = pixels[(y * source.width + x) * 4 + 3];
-      if (alpha > 150 && Math.random() > 0.055) {
-        positions.push(
-          ((x / source.width) - 0.5) * 9.4,
-          (0.5 - y / source.height) * 2.35,
-          (Math.random() - 0.5) * 0.75
-        );
-        seeds.push(Math.random() * Math.PI * 2);
-        tones.push(Math.random());
-      }
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 1));
-  geometry.setAttribute('aTone', new THREE.Float32BufferAttribute(tones, 1));
-  geometry.computeBoundingSphere();
+class ParticleWord {
+  constructor(canvas, text, options = {}) {
+    this.canvas = canvas;
+    this.text = text;
+    this.options = options;
+    this.ctx = canvas?.getContext('2d', { alpha: true });
+    this.particles = [];
+    this.stars = [];
+    this.pointer = { x: -1000, y: -1000 };
+    this.width = 0;
+    this.height = 0;
+    this.dpr = 1;
+    this.frame = 0;
+    this.visible = true;
+    this.destroyed = false;
 
-  const material = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: {
-      uTime: { value: 0 },
-      uPointer: { value: new THREE.Vector2(0, 0) },
-      uScroll: { value: 0 },
-      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.5) }
-    },
-    vertexShader: `
-      uniform float uTime;
-      uniform vec2 uPointer;
-      uniform float uScroll;
-      uniform float uPixelRatio;
-      attribute float aSeed;
-      attribute float aTone;
-      varying float vAlpha;
-      varying float vTone;
-      void main() {
-        vec3 p = position;
-        float t = uTime * 0.42;
-        float drift = sin(p.x * 1.55 + t + aSeed) * 0.11
-                    + cos(p.y * 2.15 - t * 0.7 + aSeed) * 0.075;
-        p.z += drift;
-        vec2 delta = p.xy - uPointer * vec2(4.9, 2.6);
-        float distanceToPointer = length(delta);
-        float disturbance = exp(-distanceToPointer * 1.4) * 0.43;
-        p.xy += normalize(delta + vec2(0.0001)) * disturbance;
-        p.x += sin(t + p.y * 0.7 + aSeed) * (0.016 + uScroll * 0.025);
-        p.y += cos(t * 0.8 + p.x * 0.8) * 0.018;
-        vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mvPosition;
-        gl_PointSize = (1.15 + 1.5 * aTone) * uPixelRatio * (8.8 / max(1.0, -mvPosition.z));
-        vAlpha = 0.38 + 0.55 * (0.5 + 0.5 * sin(t * 1.5 + aSeed));
-        vTone = aTone;
-      }
-    `,
-    fragmentShader: `
-      varying float vAlpha;
-      varying float vTone;
-      void main() {
-        vec2 uv = gl_PointCoord - 0.5;
-        float d = length(uv);
-        float soft = 1.0 - smoothstep(0.12, 0.5, d);
-        vec3 cool = vec3(0.56, 0.62, 0.54);
-        vec3 light = vec3(0.88, 0.88, 0.81);
-        vec3 ember = vec3(0.61, 0.38, 0.29);
-        vec3 colour = mix(cool, light, smoothstep(0.3, 0.88, vTone));
-        colour = mix(colour, ember, smoothstep(0.94, 1.0, vTone) * 0.25);
-        gl_FragColor = vec4(colour, soft * vAlpha);
-        if (gl_FragColor.a < 0.025) discard;
-      }
-    `
-  });
+    if (!this.canvas || !this.ctx) return;
 
-  points = new THREE.Points(geometry, material);
-  points.position.set(1.85, 0.18, 0);
-  points.scale.setScalar(1.04);
-  scene.add(points);
-}
+    this.resize = this.resize.bind(this);
+    this.animate = this.animate.bind(this);
+    this.onPointerMove = this.onPointerMove.bind(this);
+    this.onPointerLeave = () => { this.pointer.x = -1000; this.pointer.y = -1000; };
 
-function makeDust() {
-  const count = 950;
-  const positions = new Float32Array(count * 3);
-  const sizes = new Float32Array(count);
-  for (let i = 0; i < count; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const radius = 2.8 + Math.random() * 5.7;
-    positions[i * 3] = Math.cos(angle) * radius;
-    positions[i * 3 + 1] = (Math.random() - 0.5) * 6.5;
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 3.5 - 1.5;
-    sizes[i] = 0.4 + Math.random() * 0.7;
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
-  const material = new THREE.PointsMaterial({
-    color: 0x959e8b,
-    size: 0.012,
-    transparent: true,
-    opacity: 0.5,
-    depthWrite: false,
-    sizeAttenuation: true
-  });
-  dust = new THREE.Points(geometry, material);
-  scene.add(dust);
-}
+    this.canvas.addEventListener('pointermove', this.onPointerMove, { passive: true });
+    this.canvas.addEventListener('pointerleave', this.onPointerLeave, { passive: true });
+    this.observer = new ResizeObserver(this.resize);
+    this.observer.observe(this.canvas);
+    this.resize();
 
-async function startScene() {
-  if (!canvas || !window.WebGLRenderingContext) return;
-  try {
-    THREE = await import('three');
-    targetPointer = new THREE.Vector2(0, 0);
-    try { await document.fonts?.load?.('700 330px "Space Grotesk"'); } catch {}
-    renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: false,
-      powerPreference: 'low-power',
-      stencil: false,
-      depth: true
-    });
-    renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(39, 1, 0.1, 80);
-    camera.position.set(0, 0, 10.8);
-
-    makeParticleTitle();
-    makeDust();
-
-    const haloMaterial = new THREE.MeshBasicMaterial({
-      color: 0x9caa91,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.045,
-      depthWrite: false
-    });
-    const halo = new THREE.Mesh(new THREE.IcosahedronGeometry(2.72, 2), haloMaterial);
-    halo.position.set(1.85, 0.18, -1.1);
-    halo.rotation.set(0.3, 0.2, 0.1);
-    scene.add(halo);
-
-    function resize() {
-      const rect = canvas.getBoundingClientRect();
-      const width = Math.max(1, rect.width);
-      const height = Math.max(1, rect.height);
-      renderer.setSize(width, height, false);
-      camera.aspect = width / height;
-      camera.position.z = width < 700 ? 13.2 : 10.8;
-      camera.updateProjectionMatrix();
-      points.scale.setScalar(width < 700 ? 0.82 : 1.04);
-      points.position.x = width < 700 ? 0.9 : 1.85;
-      points.material.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 1.5);
-      renderer.render(scene, camera);
-    }
-    resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(canvas);
-    resize();
-
-    canvas.addEventListener('pointermove', event => {
-      const rect = canvas.getBoundingClientRect();
-      targetPointer.set(
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        -(((event.clientY - rect.top) / rect.height) * 2 - 1)
-      );
-    }, { passive: true });
-    canvas.addEventListener('pointerleave', () => targetPointer.set(0, 0), { passive: true });
-
-    visibilityObserver = new IntersectionObserver(entries => {
-      inView = entries[0].isIntersecting;
-      if (inView && !reducedMotion) animate();
-      else cancelAnimationFrame(animationId);
+    this.visibilityObserver = new IntersectionObserver(entries => {
+      this.visible = entries[0]?.isIntersecting ?? true;
+      if (this.visible && !reducedMotion) this.start();
+      else this.stop();
     }, { threshold: 0.01 });
-    visibilityObserver.observe(canvas);
+    this.visibilityObserver.observe(this.canvas);
 
-    function animate(time = 0) {
-      cancelAnimationFrame(animationId);
-      if (!inView || document.hidden || reducedMotion) return;
-      points.material.uniforms.uTime.value = time * 0.001;
-      points.material.uniforms.uPointer.value.lerp(targetPointer, 0.045);
-      points.material.uniforms.uScroll.value = scrollProgress;
-      points.rotation.z = Math.sin(time * 0.00011) * 0.012;
-      halo.rotation.y = time * 0.000035;
-      halo.rotation.x = 0.3 + Math.sin(time * 0.00012) * 0.045;
-      dust.rotation.y = time * 0.000018;
-      renderer.render(scene, camera);
-      animationId = requestAnimationFrame(animate);
+    if (!reducedMotion) this.start();
+  }
+
+  onPointerMove(event) {
+    const rect = this.canvas.getBoundingClientRect();
+    this.pointer.x = event.clientX - rect.left;
+    this.pointer.y = event.clientY - rect.top;
+  }
+
+  resize() {
+    if (this.destroyed) return;
+    const rect = this.canvas.getBoundingClientRect();
+    this.width = Math.max(1, rect.width);
+    this.height = Math.max(1, rect.height);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.65);
+    this.canvas.width = Math.round(this.width * this.dpr);
+    this.canvas.height = Math.round(this.height * this.dpr);
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    const textCanvas = document.createElement('canvas');
+    textCanvas.width = Math.round(this.width);
+    textCanvas.height = Math.round(this.height);
+    const textCtx = textCanvas.getContext('2d', { willReadFrequently: true });
+    const maxFont = this.options.hero ? 116 : 104;
+    const minFont = this.options.hero ? 52 : 46;
+    let fontSize = clamp(this.width * (this.options.hero ? 0.064 : 0.057), minFont, maxFont);
+    textCtx.textAlign = 'center';
+    textCtx.textBaseline = 'middle';
+    textCtx.font = `600 ${fontSize}px "Space Grotesk", "Arial", sans-serif`;
+    const measured = textCtx.measureText(this.text).width;
+    const maxWidth = this.width * (this.options.hero ? 0.74 : 0.68);
+    if (measured > maxWidth) {
+      fontSize *= maxWidth / measured;
+      textCtx.font = `600 ${fontSize}px "Space Grotesk", "Arial", sans-serif`;
     }
-    window.addEventListener('scroll', () => {
-      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      scrollProgress = Math.min(1, window.scrollY / max);
-    }, { passive: true });
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) cancelAnimationFrame(animationId);
-      else if (inView && !reducedMotion) animate();
-    });
-    if (!reducedMotion) animate();
-  } catch (error) {
-    canvas.classList.add('scene-fallback');
-    console.warn('Particle scene unavailable; semantic content remains available.', error);
+    textCtx.fillStyle = '#fff';
+    textCtx.fillText(this.text, this.width / 2, this.height * (this.options.hero ? 0.47 : 0.445));
+
+    const pixels = textCtx.getImageData(0, 0, textCanvas.width, textCanvas.height).data;
+    const stride = this.width < 600 ? 4 : 3;
+    const targets = [];
+    for (let y = 0; y < textCanvas.height; y += stride) {
+      for (let x = 0; x < textCanvas.width; x += stride) {
+        if (pixels[(y * textCanvas.width + x) * 4 + 3] > 145) {
+          targets.push({ x, y });
+        }
+      }
+    }
+
+    this.particles = targets.map((target, index) => ({
+      tx: target.x,
+      ty: target.y,
+      x: target.x + (Math.random() - 0.5) * this.width * 0.8,
+      y: target.y + (Math.random() - 0.5) * this.height * 0.8,
+      radius: 0.55 + Math.random() * 0.65,
+      phase: Math.random() * Math.PI * 2,
+      tint: Math.random(),
+      index
+    }));
+
+    const starCount = Math.min(180, Math.round((this.width * this.height) / 11500));
+    this.stars = Array.from({ length: starCount }, () => ({
+      x: Math.random() * this.width,
+      y: Math.random() * this.height,
+      r: 0.25 + Math.random() * 0.75,
+      a: 0.12 + Math.random() * 0.32,
+      phase: Math.random() * 6.28
+    }));
+
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.draw(0);
+  }
+
+  draw(time) {
+    if (!this.ctx || !this.width || !this.height) return;
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.width, this.height);
+
+    for (const star of this.stars) {
+      const alpha = star.a * (0.65 + 0.35 * Math.sin(time * 0.0007 + star.phase));
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(190, 201, 213, ${alpha})`;
+      ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const intro = !this.options.hero;
+    const repelRadius = intro ? 76 : 92;
+    for (const p of this.particles) {
+      const dx = p.tx - p.x;
+      const dy = p.ty - p.y;
+      p.x += dx * (reducedMotion ? 1 : 0.065);
+      p.y += dy * (reducedMotion ? 1 : 0.065);
+
+      const mx = p.x - this.pointer.x;
+      const my = p.y - this.pointer.y;
+      const distance = Math.hypot(mx, my);
+      let pushX = 0;
+      let pushY = 0;
+      if (distance < repelRadius && distance > 0.01) {
+        const force = (1 - distance / repelRadius) * (intro ? 18 : 23);
+        pushX = (mx / distance) * force;
+        pushY = (my / distance) * force;
+      }
+
+      const shimmer = 0.76 + 0.24 * Math.sin(time * 0.0011 + p.phase);
+      const x = p.x + pushX;
+      const y = p.y + pushY;
+      const blue = p.tint > 0.86;
+      ctx.beginPath();
+      ctx.fillStyle = blue
+        ? `rgba(161, 174, 201, ${0.38 * shimmer})`
+        : `rgba(225, 229, 231, ${0.7 * shimmer})`;
+      ctx.arc(x, y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  animate(time) {
+    if (this.destroyed || !this.visible || document.hidden) return;
+    this.draw(time);
+    this.frame = requestAnimationFrame(this.animate);
+  }
+
+  start() {
+    if (!this.frame && !this.destroyed) this.frame = requestAnimationFrame(this.animate);
+  }
+
+  stop() {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+  }
+
+  destroy() {
+    this.destroyed = true;
+    this.stop();
+    this.observer?.disconnect();
+    this.visibilityObserver?.disconnect();
+    this.canvas?.removeEventListener('pointermove', this.onPointerMove);
+    this.canvas?.removeEventListener('pointerleave', this.onPointerLeave);
   }
 }
-startScene();
 
-const nav = document.querySelector('.primary-nav');
-const navLinks = document.querySelectorAll('.primary-nav a');
+const introCanvas = document.getElementById('intro-particles');
+const heroCanvas = document.getElementById('particle-field');
+let introParticles;
+let heroParticles;
+
+async function initialiseVisuals() {
+  try {
+    await document.fonts?.load?.('600 100px "Space Grotesk"');
+    introParticles = new ParticleWord(introCanvas, 'rutvik');
+    heroParticles = new ParticleWord(heroCanvas, "I'm Rutvik.", { hero: true });
+  } catch (error) {
+    console.warn('Particle typography could not initialise; accessible headings remain available.', error);
+  }
+}
+initialiseVisuals();
+
+const intro = document.getElementById('intro-screen');
+const entryButtons = document.querySelectorAll('[data-entry]');
 const soundButton = document.getElementById('sound-toggle');
 const soundLabel = document.getElementById('sound-label');
+const nav = document.querySelector('.primary-nav');
+const navLinks = document.querySelectorAll('.primary-nav a');
+const menuTrigger = document.querySelector('.menu-trigger');
+
 let audioContext;
 let masterGain;
-let activeOscillators = [];
+let oscillators = [];
 let soundEnabled = false;
 
-function stopAmbient() {
-  if (!audioContext || !masterGain) return;
-  masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.18);
-  window.setTimeout(() => {
-    activeOscillators.forEach(oscillator => {
-      try { oscillator.stop(); } catch {}
-    });
-    activeOscillators = [];
-    audioContext?.suspend();
-  }, 900);
-}
-async function toggleAmbient() {
-  if (soundEnabled) {
-    soundEnabled = false;
-    stopAmbient();
-    soundButton.setAttribute('aria-pressed', 'false');
-    soundButton.setAttribute('aria-label', 'Enable ambient sound');
-    soundLabel.textContent = 'SOUND OFF';
-    return;
-  }
+async function enableAmbientSound() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) {
-    soundLabel.textContent = 'SOUND UNAVAILABLE';
-    return;
-  }
-  audioContext ||= new AudioContextClass();
-  if (audioContext.state === 'suspended') await audioContext.resume();
-  masterGain = audioContext.createGain();
-  masterGain.gain.setValueAtTime(0, audioContext.currentTime);
-  masterGain.gain.setTargetAtTime(0.018, audioContext.currentTime, 0.65);
-  masterGain.connect(audioContext.destination);
-  [55, 82.41, 110.2].forEach((frequency, index) => {
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    const filter = audioContext.createBiquadFilter();
-    oscillator.type = index === 1 ? 'triangle' : 'sine';
-    oscillator.frequency.value = frequency;
-    filter.type = 'lowpass';
-    filter.frequency.value = 170 + index * 45;
-    gain.gain.value = index === 0 ? 0.55 : 0.18;
-    oscillator.connect(filter);
-    filter.connect(gain);
-    gain.connect(masterGain);
-    oscillator.start();
-    activeOscillators.push(oscillator);
-  });
-  soundEnabled = true;
-  soundButton.setAttribute('aria-pressed', 'true');
-  soundButton.setAttribute('aria-label', 'Disable ambient sound');
-  soundLabel.textContent = 'SOUND ON';
-}
-soundButton?.addEventListener('click', toggleAmbient);
+  if (!AudioContextClass) return false;
+  try {
+    audioContext ||= new AudioContextClass();
+    if (audioContext.state === 'suspended') await audioContext.resume();
+    masterGain = audioContext.createGain();
+    masterGain.gain.setValueAtTime(0, audioContext.currentTime);
+    masterGain.gain.linearRampToValueAtTime(0.025, audioContext.currentTime + 1.8);
+    masterGain.connect(audioContext.destination);
 
-const menuTrigger = document.querySelector('.menu-trigger');
+    [55, 82.41, 110].forEach((frequency, index) => {
+      const oscillator = audioContext.createOscillator();
+      const filter = audioContext.createBiquadFilter();
+      const gain = audioContext.createGain();
+      oscillator.type = index === 1 ? 'triangle' : 'sine';
+      oscillator.frequency.value = frequency;
+      filter.type = 'lowpass';
+      filter.frequency.value = 160 + index * 42;
+      gain.gain.value = index === 0 ? 0.42 : 0.13;
+      oscillator.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      oscillator.start();
+      oscillators.push(oscillator);
+    });
+    soundEnabled = true;
+    return true;
+  } catch (error) {
+    console.warn('Ambient audio is unavailable in this browser.', error);
+    return false;
+  }
+}
+
+function disableAmbientSound() {
+  if (masterGain && audioContext) {
+    masterGain.gain.cancelScheduledValues(audioContext.currentTime);
+    masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.2);
+  }
+  window.setTimeout(() => {
+    oscillators.forEach(oscillator => { try { oscillator.stop(); } catch {} });
+    oscillators = [];
+    audioContext?.suspend();
+  }, 950);
+  soundEnabled = false;
+}
+
+function updateSoundControl() {
+  if (!soundButton) return;
+  soundButton.setAttribute('aria-pressed', String(soundEnabled));
+  soundButton.setAttribute('aria-label', soundEnabled ? 'Disable ambient sound' : 'Enable ambient sound');
+  if (soundLabel) soundLabel.textContent = soundEnabled ? 'SOUND ON' : 'SOUND OFF';
+}
+
+async function enterPortfolio(withSound) {
+  if (withSound) await enableAmbientSound();
+  if (intro) {
+    intro.classList.add('is-leaving');
+    intro.setAttribute('aria-hidden', 'true');
+  }
+  document.body.classList.remove('pre-entry');
+  document.body.classList.add('entered');
+  updateSoundControl();
+  window.setTimeout(() => {
+    if (intro) intro.hidden = true;
+  }, 1450);
+}
+
+entryButtons.forEach(button => {
+  button.addEventListener('click', () => enterPortfolio(button.dataset.entry === 'sound'));
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && intro && !intro.classList.contains('is-leaving')) {
+    enterPortfolio(false);
+  }
+});
+
+soundButton?.addEventListener('click', async () => {
+  if (soundEnabled) disableAmbientSound();
+  else await enableAmbientSound();
+  updateSoundControl();
+});
+
 if (menuTrigger && nav) {
   menuTrigger.addEventListener('click', () => {
     const open = menuTrigger.getAttribute('aria-expanded') !== 'true';
@@ -336,13 +337,13 @@ if ('IntersectionObserver' in window) {
     revealObserver.observe(target);
   });
 }
+
 const year = document.getElementById('year');
 if (year) year.textContent = new Date().getFullYear();
 
 window.addEventListener('pagehide', () => {
-  cancelAnimationFrame(animationId);
-  visibilityObserver?.disconnect();
-  resizeObserver?.disconnect();
-  activeOscillators.forEach(oscillator => { try { oscillator.stop(); } catch {} });
+  introParticles?.destroy();
+  heroParticles?.destroy();
+  oscillators.forEach(oscillator => { try { oscillator.stop(); } catch {} });
   audioContext?.close();
 });
