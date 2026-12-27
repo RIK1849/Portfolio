@@ -191,8 +191,10 @@ async function initialiseVisuals() {
     await document.fonts?.load?.('600 100px "Space Grotesk"');
     introParticles = new ParticleWord(introCanvas, 'rutvik');
     heroParticles = new ParticleWord(heroCanvas, "I'm Rutvik.", { hero: true });
+    document.body.classList.remove('no-particle-support');
   } catch (error) {
-    console.warn('Particle typography could not initialise; accessible headings remain available.', error);
+    document.body.classList.add('no-particle-support');
+    console.warn('Particle typography could not initialise; showing text fallback.', error);
   }
 }
 initialiseVisuals();
