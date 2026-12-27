@@ -243,7 +243,7 @@ async function enableAmbientSound() {
     const context = audioContext;
     masterGain = context.createGain();
     masterGain.gain.setValueAtTime(0.0001, context.currentTime);
-    masterGain.gain.exponentialRampToValueAtTime(0.16, context.currentTime + 2.8);
+    masterGain.gain.exponentialRampToValueAtTime(0.2, context.currentTime + 2.8);
     masterGain.connect(context.destination);
 
     const dry = context.createGain();
@@ -259,8 +259,11 @@ async function enableAmbientSound() {
     const frequencies = [
       { hz: 55, type: 'sine', gain: 0.34, detune: -3 },
       { hz: 82.41, type: 'triangle', gain: 0.16, detune: 2 },
-      { hz: 110, type: 'sine', gain: 0.085, detune: -1 },
-      { hz: 164.81, type: 'sine', gain: 0.038, detune: 3 }
+      { hz: 110, type: 'sine', gain: 0.10, detune: -1 },
+      { hz: 164.81, type: 'sine', gain: 0.055, detune: 3 },
+      { hz: 220, type: 'sine', gain: 0.045, detune: -2 },
+      { hz: 293.66, type: 'triangle', gain: 0.026, detune: 2 },
+      { hz: 392, type: 'sine', gain: 0.012, detune: -1 }
     ];
 
     frequencies.forEach((voice, index) => {
@@ -307,7 +310,7 @@ async function enableAmbientSound() {
     noiseFilter.Q.value = 0.55;
 
     const noiseGain = context.createGain();
-    noiseGain.gain.value = 0.026;
+    noiseGain.gain.value = 0.045;
     noise.connect(noiseFilter);
     noiseFilter.connect(noiseGain);
     noiseGain.connect(dry);
