@@ -60,3 +60,528 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:1px solid var
 @media(max-width:760px){.topbar{height:67px;grid-template-columns:1fr auto;padding:0 var(--gutter)}.primary-nav{position:absolute;top:66px;left:0;right:0;display:none;flex-direction:column;align-items:stretch;gap:0;padding:8px var(--gutter) 17px;background:rgba(8,9,8,.97);border-bottom:1px solid var(--line)}.primary-nav.open{display:flex}.primary-nav a{padding:13px 0;border-bottom:1px solid rgba(229,232,221,.08)}.top-actions{gap:14px}.top-index{display:none}.menu-trigger{display:flex}.hero{min-height:730px;padding-top:104px;padding-bottom:112px}.hero h1{font-size:clamp(60px,12vw,92px)}.hero-line-three{font-size:clamp(41px,8vw,62px)}.particle-field{opacity:.66}.hero-shade{background:linear-gradient(90deg,rgba(8,9,8,.93),rgba(8,9,8,.55)),linear-gradient(0deg,#080908 0%,transparent 38%)}.hero-proof{gap:14px 25px;margin-top:38px}.section{grid-template-columns:1fr;gap:26px;padding:79px 0}.section-aside{flex-direction:row;align-items:center;justify-content:space-between}.aside-rule{flex:1;max-width:110px}.aside-note{display:none}.archive-entry{grid-template-columns:30px 1fr;gap:14px;padding:24px 0 27px}.archive-visual{grid-column:2;grid-row:1;height:250px}.archive-copy{grid-column:2;grid-row:2}.archive-index{grid-column:1;grid-row:1;padding-top:6px}.split-intro{grid-template-columns:1fr;gap:16px}.timeline-row{grid-template-columns:1fr;gap:15px}.timeline-period small{display:inline;margin-left:12px}.profile-layout{grid-template-columns:1fr}.profile-card{max-width:none}.recognition-main{grid-template-columns:130px 1fr;gap:20px}.recognition-number strong{font-size:67px}.recognition-rows>div{grid-template-columns:65px 1fr;gap:6px 12px}.recognition-rows small{grid-column:2}.credentials-heading{flex-direction:column;gap:7px}.contact-footer{flex-wrap:wrap;gap:23px 38px}.contact-footer .social-list{width:100%;margin-left:0}.footer{flex-wrap:wrap}.footer>span:nth-of-type(1){display:none}}
 @media(max-width:460px){.wordmark-copy{font-size:8px}.wordmark-symbol{width:31px;height:31px}.top-actions{gap:0}.hero{min-height:710px}.hero h1{font-size:54px}.hero-line-three{font-size:39px}.hero-description{font-size:12px}.hero-proof{display:grid;grid-template-columns:1fr 1fr;gap:15px 20px}.particle-caption{right:var(--gutter);bottom:75px;font-size:6px}.section-intro h2{font-size:42px}.archive-visual{height:210px}.visual-siem{padding:14px}.siem-radar{width:120px}.recognition-main{grid-template-columns:1fr}.recognition-number{flex-direction:row;align-items:center;gap:15px}.recognition-number strong{font-size:56px;margin:0}.recognition-number small{max-width:100px}.recognition-detail h3{font-size:20px}.credential-list{grid-template-columns:1fr}.education-line{grid-template-columns:85px 1fr}.contact-body h2{font-size:60px}.contact-email{font-size:14px}.contact-topline{font-size:6px}.footer{font-size:6px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.film-grain,.ticker-track,.scroll-track i,.sound-bars i{animation:none!important}.reveal{opacity:1;transform:none;transition:none}.hero-line{animation:none}.archive-entry:hover .endpoint-window{transform:none}}
+
+
+/* Readability pass — stronger type, cleaner contrast and quieter atmosphere */
+:root {
+  --gutter: clamp(24px, 5vw, 92px);
+  --max: 1480px;
+  --paper: #f0f1eb;
+  --soft: #d0d4c9;
+  --muted: #aeb5a8;
+  --dim: #858d80;
+  --line: rgba(229, 232, 221, .16);
+  --line-hi: rgba(229, 232, 221, .3);
+}
+
+body {
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+.film-grain {
+  opacity: .012;
+  animation: none;
+}
+
+.screen-vignette {
+  box-shadow: inset 0 0 110px rgba(0, 0, 0, .2);
+}
+
+.topbar {
+  height: 82px;
+}
+
+.wordmark-symbol {
+  width: 38px;
+  height: 38px;
+  font-size: 12px;
+}
+
+.wordmark-copy {
+  font-size: 10px;
+}
+
+.wordmark-copy small {
+  font-size: 8px;
+}
+
+.primary-nav a {
+  font-size: 10px;
+}
+
+.sound-toggle,
+.top-index {
+  font-size: 9px;
+}
+
+.micro-line,
+.overline {
+  font-size: 10px;
+  letter-spacing: .15em;
+}
+
+.hero h1 {
+  font-size: clamp(76px, 8.3vw, 148px);
+  letter-spacing: -.085em;
+}
+
+.hero-line-three {
+  font-size: clamp(48px, 4.8vw, 78px);
+}
+
+.hero-description {
+  max-width: 540px;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.cta-primary,
+.cta-secondary {
+  font-size: 10px;
+}
+
+.hero-proof {
+  gap: 38px;
+}
+
+.hero-proof span {
+  color: #90988a;
+  font-size: 9px;
+}
+
+.hero-proof strong {
+  font-size: 12px;
+}
+
+.particle-caption,
+.scroll-indicator,
+.hero-coordinates {
+  font-size: 9px;
+}
+
+.ticker {
+  height: 54px;
+}
+
+.ticker span {
+  font-size: 10px;
+}
+
+.section {
+  grid-template-columns: minmax(150px, .28fr) minmax(0, 1.72fr);
+  gap: clamp(38px, 5vw, 86px);
+  padding: clamp(104px, 10vw, 156px) 0;
+}
+
+.section-aside {
+  font-size: 9px;
+}
+
+.aside-note {
+  color: #80887b;
+  font-size: 9px;
+}
+
+.section-intro {
+  margin-bottom: 64px;
+}
+
+.section-intro h2 {
+  font-size: clamp(50px, 5.5vw, 84px);
+}
+
+.intro-copy {
+  max-width: 620px;
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+.archive-entry {
+  grid-template-columns: 44px minmax(260px, .94fr) minmax(0, 1.06fr);
+  gap: clamp(22px, 3vw, 44px);
+  padding: 34px 0 38px;
+}
+
+.archive-index {
+  font-size: 13px;
+}
+
+.archive-index span {
+  font-size: 10px;
+}
+
+.archive-visual {
+  height: 290px;
+}
+
+.window-bar,
+.window-foot,
+.forensic-label,
+.forensic-coord,
+.visual-stamp {
+  font-size: 8px;
+}
+
+.process-row {
+  font-size: 9px;
+}
+
+.process-row small {
+  font-size: 8px;
+}
+
+.siem-readout span,
+.siem-readout .readout-ok {
+  font-size: 8px;
+}
+
+.siem-readout strong {
+  font-size: 9px;
+}
+
+.entry-meta {
+  font-size: 9px;
+  letter-spacing: .09em;
+}
+
+.archive-copy h3 {
+  font-size: clamp(27px, 2.8vw, 39px);
+}
+
+.archive-copy > p {
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+.archive-copy ul {
+  font-size: 13px;
+  line-height: 1.75;
+  gap: 8px;
+}
+
+.method-details summary {
+  font-size: 9px;
+}
+
+.details-body p {
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.timeline-row {
+  grid-template-columns: minmax(150px, .5fr) minmax(0, 1.5fr);
+  gap: 42px;
+  padding: 38px 0 42px;
+}
+
+.timeline-period {
+  font-size: 10px;
+}
+
+.timeline-period small,
+.company-label {
+  font-size: 9px;
+}
+
+.timeline-heading h3 {
+  font-size: clamp(24px, 2.5vw, 34px);
+}
+
+.timeline-heading p {
+  font-size: 13px;
+}
+
+.timeline-body > p {
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+.timeline-body ul {
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.tool-line {
+  font-size: 9px;
+}
+
+.source-note {
+  font-size: 11px;
+}
+
+.profile-copy p {
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+.profile-copy .profile-lead {
+  font-size: clamp(21px, 2.2vw, 29px);
+}
+
+.profile-links a,
+.profile-card-header,
+.profile-card dt,
+.profile-card > a {
+  font-size: 9px;
+}
+
+.profile-card > p,
+.profile-card dd {
+  font-size: 12px;
+}
+
+.capability-grid article {
+  min-height: 185px;
+  padding: 24px;
+}
+
+.capability-grid article > span {
+  font-size: 9px;
+}
+
+.capability-grid h3 {
+  font-size: 23px;
+}
+
+.capability-grid p {
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.recognition-main {
+  grid-template-columns: 250px 1fr;
+  gap: 42px;
+  padding: 34px 0 38px;
+}
+
+.recognition-number > span,
+.recognition-number small,
+.recognition-detail > a {
+  font-size: 9px;
+}
+
+.recognition-number strong {
+  font-size: 96px;
+}
+
+.recognition-detail h3 {
+  font-size: 26px;
+}
+
+.recognition-detail p {
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+.recognition-rows > div {
+  grid-template-columns: 112px minmax(220px, .8fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px 0;
+}
+
+.recognition-rows > div > span,
+.credentials-heading,
+.credentials-heading small {
+  font-size: 9px;
+}
+
+.recognition-rows strong {
+  font-size: 14px;
+}
+
+.recognition-rows small {
+  font-size: 12px;
+}
+
+.credential-list > div {
+  min-height: 88px;
+  padding: 17px 18px;
+}
+
+.credential-list > div > span {
+  font-size: 9px;
+}
+
+.credential-list strong {
+  font-size: 14px;
+}
+
+.credential-list strong small {
+  font-size: 10px;
+}
+
+.education-line > span {
+  font-size: 9px;
+}
+
+.education-line strong {
+  font-size: 14px;
+}
+
+.education-line small {
+  font-size: 12px;
+}
+
+.contact-section {
+  padding-top: clamp(104px, 11vw, 160px);
+}
+
+.contact-topline {
+  font-size: 9px;
+}
+
+.contact-body {
+  padding: 72px 0 86px;
+}
+
+.contact-body h2 {
+  font-size: clamp(72px, 8.5vw, 142px);
+}
+
+.contact-body > p:not(.overline) {
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+.contact-email {
+  font-size: clamp(18px, 2vw, 24px);
+}
+
+.contact-footer > div > span,
+.contact-footer strong,
+.contact-footer a {
+  font-size: 10px;
+}
+
+.footer {
+  font-size: 9px;
+}
+
+.footer-mark {
+  font-size: 10px;
+}
+
+@media (max-width: 1000px) {
+  .archive-entry {
+    grid-template-columns: 34px minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: 22px;
+  }
+  .archive-visual {
+    height: 245px;
+  }
+  .recognition-main {
+    grid-template-columns: 190px 1fr;
+  }
+  .recognition-rows > div {
+    grid-template-columns: 92px minmax(170px, .8fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    height: 70px;
+  }
+  .primary-nav {
+    top: 69px;
+  }
+  .section {
+    grid-template-columns: 1fr;
+    gap: 25px;
+    padding: 82px 0;
+  }
+  .section-aside {
+    font-size: 9px;
+  }
+  .hero {
+    min-height: 760px;
+  }
+  .hero h1 {
+    font-size: clamp(62px, 11vw, 94px);
+  }
+  .hero-line-three {
+    font-size: clamp(43px, 8vw, 64px);
+  }
+  .hero-description {
+    font-size: 15px;
+  }
+  .archive-entry {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .archive-visual {
+    grid-column: 2;
+    grid-row: 1;
+    height: 250px;
+  }
+  .archive-copy {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .timeline-row {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .recognition-main {
+    grid-template-columns: 145px 1fr;
+    gap: 22px;
+  }
+  .recognition-number strong {
+    font-size: 70px;
+  }
+  .recognition-detail h3 {
+    font-size: 22px;
+  }
+  .recognition-rows > div {
+    grid-template-columns: 82px 1fr;
+    gap: 8px 14px;
+  }
+  .recognition-rows small {
+    grid-column: 2;
+  }
+  .contact-body h2 {
+    font-size: clamp(58px, 10vw, 82px);
+  }
+}
+
+@media (max-width: 460px) {
+  .hero {
+    min-height: 740px;
+  }
+  .hero h1 {
+    font-size: 56px;
+  }
+  .hero-line-three {
+    font-size: 40px;
+  }
+  .hero-description {
+    font-size: 14px;
+  }
+  .hero-proof span,
+  .hero-proof strong {
+    font-size: 9px;
+  }
+  .recognition-main {
+    grid-template-columns: 1fr;
+  }
+  .recognition-number {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+  .recognition-number strong {
+    font-size: 58px;
+  }
+  .recognition-number small {
+    max-width: 120px;
+  }
+  .credential-list {
+    grid-template-columns: 1fr;
+  }
+  .contact-body h2 {
+    font-size: 56px;
+  }
+  .contact-email {
+    font-size: 15px;
+  }
+}
