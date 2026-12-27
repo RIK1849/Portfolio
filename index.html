@@ -211,10 +211,15 @@
       <a class="resume-nav-link" href="/rutvik-chavda-resume.pdf" download="Rutvik-Chavda-Resume.pdf" aria-label="Download Rutvik Chavda's résumé PDF">Résumé ↓</a>
     </nav>
     <div class="top-actions">
-      <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false" aria-label="Enable ambient sound">
-        <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span id="sound-label">SOUND OFF</span>
-      </button>
+      <div class="sound-controls" aria-label="Ambient audio controls">
+        <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false" aria-label="Enable ambient sound">
+          <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span id="sound-label">SOUND OFF</span>
+        </button>
+        <button class="sound-stop" id="sound-stop" type="button" aria-label="Silence ambient audio" hidden>
+          <span aria-hidden="true">×</span> SILENCE
+        </button>
+      </div>
       <span class="top-index">IND / 23°13′N</span>
       <button class="menu-trigger" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>
     </div>
