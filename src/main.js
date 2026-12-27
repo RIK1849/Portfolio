@@ -205,56 +205,151 @@ const nav = document.querySelector('.primary-nav');
 const navLinks = document.querySelectorAll('.primary-nav a');
 const menuTrigger = document.querySelector('.menu-trigger');
 
+
 let audioContext;
 let masterGain;
-let oscillators = [];
+let soundNodes = [];
 let soundEnabled = false;
+
+function makeReverb(context) {
+  const length = Math.floor(context.sampleRate * 2.8);
+  const impulse = context.createBuffer(2, length, context.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = impulse.getChannelData(channel);
+    for (let i = 0; i < length; i++) {
+      const decay = Math.pow(1 - i / length, 2.7);
+      data[i] = (Math.random() * 2 - 1) * decay * (channel === 0 ? 1 : 0.92);
+    }
+  }
+  const convolver = context.createConvolver();
+  convolver.buffer = impulse;
+  return convolver;
+}
 
 async function enableAmbientSound() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return false;
-  try {
-    audioContext ||= new AudioContextClass();
-    if (audioContext.state === 'suspended') await audioContext.resume();
-    masterGain = audioContext.createGain();
-    masterGain.gain.setValueAtTime(0, audioContext.currentTime);
-    masterGain.gain.linearRampToValueAtTime(0.025, audioContext.currentTime + 1.8);
-    masterGain.connect(audioContext.destination);
 
-    [55, 82.41, 110].forEach((frequency, index) => {
-      const oscillator = audioContext.createOscillator();
-      const filter = audioContext.createBiquadFilter();
-      const gain = audioContext.createGain();
-      oscillator.type = index === 1 ? 'triangle' : 'sine';
-      oscillator.frequency.value = frequency;
+  try {
+    if (audioContext && audioContext.state !== 'closed') {
+      await audioContext.close();
+    }
+    audioContext = new AudioContextClass();
+    await audioContext.resume();
+
+    const context = audioContext;
+    masterGain = context.createGain();
+    masterGain.gain.setValueAtTime(0.0001, context.currentTime);
+    masterGain.gain.exponentialRampToValueAtTime(0.16, context.currentTime + 2.8);
+    masterGain.connect(context.destination);
+
+    const dry = context.createGain();
+    dry.gain.value = 0.78;
+    dry.connect(masterGain);
+
+    const reverb = makeReverb(context);
+    const wet = context.createGain();
+    wet.gain.value = 0.34;
+    reverb.connect(wet);
+    wet.connect(masterGain);
+
+    const frequencies = [
+      { hz: 55, type: 'sine', gain: 0.34, detune: -3 },
+      { hz: 82.41, type: 'triangle', gain: 0.16, detune: 2 },
+      { hz: 110, type: 'sine', gain: 0.085, detune: -1 },
+      { hz: 164.81, type: 'sine', gain: 0.038, detune: 3 }
+    ];
+
+    frequencies.forEach((voice, index) => {
+      const oscillator = context.createOscillator();
+      const voiceGain = context.createGain();
+      const filter = context.createBiquadFilter();
+      oscillator.type = voice.type;
+      oscillator.frequency.value = voice.hz;
+      oscillator.detune.value = voice.detune;
       filter.type = 'lowpass';
-      filter.frequency.value = 160 + index * 42;
-      gain.gain.value = index === 0 ? 0.42 : 0.13;
+      filter.frequency.value = 260 + index * 115;
+      filter.Q.value = 0.35;
+      voiceGain.gain.value = voice.gain;
       oscillator.connect(filter);
-      filter.connect(gain);
-      gain.connect(masterGain);
+      filter.connect(voiceGain);
+      voiceGain.connect(dry);
+      voiceGain.connect(reverb);
       oscillator.start();
-      oscillators.push(oscillator);
+      soundNodes.push(oscillator);
+
+      const lfo = context.createOscillator();
+      const lfoGain = context.createGain();
+      lfo.frequency.value = 0.035 + index * 0.012;
+      lfoGain.gain.value = 1.7 + index * 0.55;
+      lfo.connect(lfoGain);
+      lfoGain.connect(oscillator.detune);
+      lfo.start();
+      soundNodes.push(lfo);
     });
+
+    // Filtered noise adds a soft, moving air texture above the low tonal bed.
+    const noiseBuffer = context.createBuffer(1, context.sampleRate * 3, context.sampleRate);
+    const noiseData = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < noiseData.length; i++) {
+      noiseData[i] = Math.random() * 2 - 1;
+    }
+    const noise = context.createBufferSource();
+    noise.buffer = noiseBuffer;
+    noise.loop = true;
+
+    const noiseFilter = context.createBiquadFilter();
+    noiseFilter.type = 'bandpass';
+    noiseFilter.frequency.value = 1250;
+    noiseFilter.Q.value = 0.55;
+
+    const noiseGain = context.createGain();
+    noiseGain.gain.value = 0.026;
+    noise.connect(noiseFilter);
+    noiseFilter.connect(noiseGain);
+    noiseGain.connect(dry);
+    noiseGain.connect(reverb);
+    noise.start();
+    soundNodes.push(noise);
+
+    // A slow amplitude drift gives the atmosphere motion without a beat or melody.
+    const movement = context.createOscillator();
+    const movementGain = context.createGain();
+    movement.frequency.value = 0.075;
+    movementGain.gain.value = 0.012;
+    movement.connect(movementGain);
+    movementGain.connect(noiseGain.gain);
+    movement.start();
+    soundNodes.push(movement);
+
     soundEnabled = true;
     return true;
   } catch (error) {
-    console.warn('Ambient audio is unavailable in this browser.', error);
+    console.warn('Ambient audio could not start:', error);
+    soundEnabled = false;
     return false;
   }
 }
 
-function disableAmbientSound() {
-  if (masterGain && audioContext) {
-    masterGain.gain.cancelScheduledValues(audioContext.currentTime);
-    masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.2);
-  }
-  window.setTimeout(() => {
-    oscillators.forEach(oscillator => { try { oscillator.stop(); } catch {} });
-    oscillators = [];
-    audioContext?.suspend();
-  }, 950);
+async function disableAmbientSound() {
   soundEnabled = false;
+  if (!audioContext || !masterGain) return;
+  const context = audioContext;
+  const gain = masterGain;
+  try {
+    gain.gain.cancelScheduledValues(context.currentTime);
+    gain.gain.setTargetAtTime(0.0001, context.currentTime, 0.18);
+  } catch {}
+
+  window.setTimeout(async () => {
+    soundNodes.forEach(node => { try { node.stop(); } catch {} });
+    soundNodes = [];
+    try { await context.close(); } catch {}
+    if (audioContext === context) {
+      audioContext = null;
+      masterGain = null;
+    }
+  }, 1050);
 }
 
 function updateSoundControl() {
@@ -265,7 +360,11 @@ function updateSoundControl() {
 }
 
 async function enterPortfolio(withSound) {
-  if (withSound) await enableAmbientSound();
+  if (withSound) {
+    const started = await enableAmbientSound();
+    const status = document.querySelector('.intro-status');
+    if (!started && status) status.textContent = 'AUDIO UNAVAILABLE · ENTERING IN SILENCE';
+  }
   if (intro) {
     intro.classList.add('is-leaving');
     intro.setAttribute('aria-hidden', 'true');
@@ -279,7 +378,9 @@ async function enterPortfolio(withSound) {
 }
 
 entryButtons.forEach(button => {
-  button.addEventListener('click', () => enterPortfolio(button.dataset.entry === 'sound'));
+  button.addEventListener('click', () => {
+    enterPortfolio(button.dataset.entry === 'sound');
+  });
 });
 
 document.addEventListener('keydown', event => {
@@ -289,7 +390,7 @@ document.addEventListener('keydown', event => {
 });
 
 soundButton?.addEventListener('click', async () => {
-  if (soundEnabled) disableAmbientSound();
+  if (soundEnabled) await disableAmbientSound();
   else await enableAmbientSound();
   updateSoundControl();
 });
