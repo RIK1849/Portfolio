@@ -448,6 +448,7 @@ if (year) year.textContent = new Date().getFullYear();
 window.addEventListener('pagehide', () => {
   introParticles?.destroy();
   heroParticles?.destroy();
-  oscillators.forEach(oscillator => { try { oscillator.stop(); } catch {} });
+  soundNodes.forEach(node => { try { node.stop(); } catch {} });
+  soundNodes = [];
   audioContext?.close();
 });
