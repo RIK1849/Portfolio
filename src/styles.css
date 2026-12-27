@@ -1347,3 +1347,90 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
     letter-spacing: .13em;
   }
 }
+
+
+/* Persistent audio control: playing state and an explicit silence action. */
+.sound-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sound-toggle {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border: 1px solid rgba(190, 205, 218, .2);
+  border-radius: 2px;
+  background: rgba(190, 205, 218, .035);
+  color: #cbd5de;
+  font: 8px var(--mono);
+  letter-spacing: .1em;
+  cursor: pointer;
+  transition: background .25s, border-color .25s, color .25s;
+}
+.sound-toggle:hover {
+  border-color: rgba(222, 233, 242, .45);
+  background: rgba(190, 205, 218, .075);
+  color: #fff;
+}
+.sound-toggle[aria-pressed="true"] {
+  border-color: rgba(177, 199, 217, .42);
+  color: #e7eef4;
+}
+.sound-bars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+}
+.sound-bars i {
+  width: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: #aebfce;
+}
+.sound-toggle[aria-pressed="true"] .sound-bars i {
+  animation: equalize 1.45s ease-in-out infinite alternate;
+}
+.sound-bars i:nth-child(2) { animation-delay: .22s; }
+.sound-bars i:nth-child(3) { animation-delay: .48s; }
+.sound-bars i:nth-child(4) { animation-delay: .31s; }
+.sound-stop {
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid rgba(190, 205, 218, .14);
+  border-radius: 2px;
+  background: transparent;
+  color: #9faebb;
+  font: 8px var(--mono);
+  letter-spacing: .1em;
+  cursor: pointer;
+  transition: border-color .25s, color .25s, background .25s;
+}
+.sound-stop:hover {
+  border-color: rgba(225, 235, 243, .4);
+  background: rgba(190, 205, 218, .06);
+  color: #fff;
+}
+.sound-stop > span {
+  font: 15px/0.7 var(--copy);
+  color: #bac9d6;
+}
+.sound-stop[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  .sound-controls { gap: 5px; }
+  .sound-toggle, .sound-stop {
+    min-height: 31px;
+    padding: 6px 7px;
+    font-size: 7px;
+  }
+  .sound-toggle { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound-toggle[aria-pressed="true"] .sound-bars i { animation: none; }
+}
