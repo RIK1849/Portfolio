@@ -56,10 +56,26 @@
   }
   </script>
 </head>
-<body>
+<body class="pre-entry">
   <a class="skip-link" href="#main">Skip to main content</a>
   <div class="film-grain" aria-hidden="true"></div>
   <div class="screen-vignette" aria-hidden="true"></div>
+
+  <div class="intro-screen" id="intro-screen" aria-label="Portfolio introduction">
+    <canvas class="intro-canvas" id="intro-particles" aria-hidden="true"></canvas>
+    <div class="intro-meta"><span>RUTVIK CHAVDA</span><span>SECURITY ENGINEERING / INDIA</span><span>23°13′N · 72°38′E</span></div>
+    <div class="intro-center">
+      <h1 class="sr-only">Rutvik Chavda — Security Engineering</h1>
+      <p class="intro-status">INCOMING TRANSMISSION<span class="status-pulse">_</span></p>
+      <div class="intro-actions">
+        <button type="button" data-entry="sound">Enter with sound</button>
+        <span aria-hidden="true"></span>
+        <button type="button" data-entry="silent">Enter in silence</button>
+      </div>
+    </div>
+    <p class="intro-footnote">Headphones on. The signal is faint.</p>
+    <span class="intro-signature">R.C. / 001</span>
+  </div>
 
   <header class="topbar">
     <a class="wordmark" href="#top" aria-label="Rutvik Chavda home">
@@ -86,23 +102,14 @@
     <section class="hero" id="top" aria-labelledby="hero-title">
       <canvas id="particle-field" class="particle-field" aria-hidden="true"></canvas>
       <div class="hero-shade" aria-hidden="true"></div>
-      <div class="hero-copy">
-        <div class="micro-line"><span class="live-dot"></span> ENDPOINT SECURITY ENGINEER <b>—</b> GUJARAT, INDIA</div>
-        <h1 id="hero-title"><span class="hero-line hero-line-one">Read the</span><span class="hero-line hero-line-two">signal<span class="hero-stop">.</span></span><span class="hero-line hero-line-three">Find the story.</span></h1>
-        <p class="hero-description">I'm <strong>Rutvik Chavda</strong>. I investigate endpoint activity, validate detections and turn technical evidence into clear response decisions.</p>
-        <div class="hero-cta">
-          <a class="cta-primary" href="#work">ENTER THE ARCHIVE <span>↘</span></a>
-          <a class="cta-secondary" href="/rutvik-chavda-resume.pdf" target="_blank" rel="noopener">RÉSUMÉ <span>↗</span></a>
-        </div>
-        <div class="hero-proof">
-          <div><span>01 / EXPERIENCE</span><strong>3+ years</strong></div>
-          <div><span>02 / SPECIALISM</span><strong>EDR · XDR · DFIR</strong></div>
-          <div><span>03 / FORMERLY</span><strong>Sophos</strong></div>
-        </div>
+      <div class="hero-meta"><span>ENDPOINT SECURITY ENGINEER</span><span>GUJARAT, INDIA / 2026</span></div>
+      <div class="hero-center">
+        <h1 id="hero-title" class="sr-only">I'm Rutvik Chavda.</h1>
+        <p class="hero-kicker">A PRACTICE BUILT AROUND EVIDENCE</p>
+        <p class="hero-subline">Endpoint security · Digital forensics · Incident response</p>
+        <a class="hero-enter-link" href="#work">EXPLORE THE WORK <span>↓</span></a>
       </div>
-      <div class="particle-caption" aria-hidden="true"><span>FIG. 001</span><span>PARTICLE STUDY / R.C.</span></div>
-      <a href="#work" class="scroll-indicator"><span class="scroll-track"><i></i></span><span>SCROLL TO INVESTIGATE</span></a>
-      <span class="hero-coordinates" aria-hidden="true">23°13′N / 72°38′E</span>
+      <div class="hero-bottom"><span>FORMERLY SOPHOS / 3+ YEARS IN ENDPOINT SECURITY</span><span>SCROLL TO EXPLORE</span><span>R.C.</span></div>
     </section>
 
     <div class="ticker" aria-label="Core disciplines">
