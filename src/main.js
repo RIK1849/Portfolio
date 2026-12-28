@@ -202,13 +202,6 @@ initialiseVisuals();
 
 const intro = document.getElementById('intro-screen');
 const entryButtons = document.querySelectorAll('[data-entry]');
-const soundButton = document.getElementById('sound-toggle');
-const soundLabel = document.getElementById('sound-label');
-const soundStopButton = document.getElementById('sound-stop');
-const musicPanel = document.getElementById('music-panel');
-const musicPlayerFrame = document.getElementById('music-player-frame');
-const musicCloseButton = document.getElementById('music-close');
-const musicStatus = document.getElementById('music-status');
 const nav = document.querySelector('.primary-nav');
 const navLinks = document.querySelectorAll('.primary-nav a');
 const menuTrigger = document.querySelector('.menu-trigger');
@@ -216,169 +209,7 @@ const menuTrigger = document.querySelector('.menu-trigger');
 
 
 
-const YOUTUBE_VIDEO_ID = '_ITiwPMUzho';
-// Tracklist entry: Önigirisu — Astronaut, 01:03:15 to 01:05:15.
-const MUSIC_START_SECONDS = 3795;
-const MUSIC_END_SECONDS = 3915;
-
-let youtubePlayer = null;
-let youtubeApiPromise = null;
-let soundEnabled = false;
-
-function loadYouTubeIframeApi() {
-  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
-  if (youtubeApiPromise) return youtubeApiPromise;
-
-  youtubeApiPromise = new Promise((resolve, reject) => {
-    const previousCallback = window.onYouTubeIframeAPIReady;
-    const script = document.createElement('script');
-    const timeout = window.setTimeout(() => {
-      youtubeApiPromise = null;
-      reject(new Error('YouTube player API timed out.'));
-    }, 15000);
-
-    window.onYouTubeIframeAPIReady = () => {
-      window.clearTimeout(timeout);
-      if (typeof previousCallback === 'function') previousCallback();
-      resolve(window.YT);
-    };
-
-    script.src = 'https://www.youtube.com/iframe_api';
-    script.async = true;
-    script.onerror = () => {
-      window.clearTimeout(timeout);
-      youtubeApiPromise = null;
-      reject(new Error('YouTube player API could not load.'));
-    };
-    document.head.appendChild(script);
-  });
-
-  return youtubeApiPromise;
-}
-
-function updateSoundControl() {
-  if (soundButton) {
-    soundButton.setAttribute('aria-pressed', String(soundEnabled));
-    soundButton.setAttribute(
-      'aria-label',
-      soundEnabled ? 'Music is playing. Click to stop it.' : 'Play the selected music passage'
-    );
-    if (soundLabel) soundLabel.textContent = soundEnabled ? 'NOW PLAYING' : 'PLAY MUSIC';
-  }
-
-  if (soundStopButton) {
-    soundStopButton.hidden = !soundEnabled;
-    soundStopButton.setAttribute('aria-hidden', String(!soundEnabled));
-  }
-}
-
-function stopMusic() {
-  soundEnabled = false;
-
-  if (youtubePlayer) {
-    try { youtubePlayer.stopVideo(); } catch {}
-    try { youtubePlayer.destroy(); } catch {}
-    youtubePlayer = null;
-  }
-
-  if (musicPlayerFrame) {
-    musicPlayerFrame.replaceChildren();
-  }
-  if (musicPanel) musicPanel.hidden = true;
-  if (musicStatus) musicStatus.textContent = 'STOPPED';
-
-  updateSoundControl();
-}
-
-async function startMusic() {
-  if (!musicPanel || !musicPlayerFrame) return false;
-
-  if (youtubePlayer) {
-    musicPanel.hidden = false;
-    try {
-      youtubePlayer.playVideo();
-      soundEnabled = true;
-      if (musicStatus) musicStatus.textContent = 'PLAYING · SELECTED PASSAGE';
-      updateSoundControl();
-      return true;
-    } catch (error) {
-      console.warn('Could not resume YouTube playback:', error);
-    }
-  }
-
-  musicPanel.hidden = false;
-  soundEnabled = true;
-  if (musicStatus) musicStatus.textContent = 'CONNECTING TO YOUTUBE…';
-  updateSoundControl();
-
-  const playerMount = document.createElement('div');
-  playerMount.id = 'rutvik-youtube-player';
-  musicPlayerFrame.replaceChildren(playerMount);
-
-  try {
-    const YT = await loadYouTubeIframeApi();
-    youtubePlayer = new YT.Player('rutvik-youtube-player', {
-      width: '356',
-      height: '200',
-      videoId: YOUTUBE_VIDEO_ID,
-      playerVars: {
-        autoplay: 1,
-        controls: 1,
-        disablekb: 0,
-        fs: 1,
-        playsinline: 1,
-        rel: 0,
-        start: MUSIC_START_SECONDS,
-        end: MUSIC_END_SECONDS,
-        origin: window.location.origin
-      },
-      events: {
-        onReady: event => {
-          try { event.target.playVideo(); } catch {}
-          if (musicStatus) musicStatus.textContent = 'PLAYING · ASTRONAUT';
-        },
-        onStateChange: event => {
-          if (event.data === YT.PlayerState.ENDED) {
-            stopMusic();
-          } else if (event.data === YT.PlayerState.PLAYING) {
-            soundEnabled = true;
-            if (musicStatus) musicStatus.textContent = 'PLAYING · ASTRONAUT';
-            updateSoundControl();
-          } else if (event.data === YT.PlayerState.PAUSED) {
-            soundEnabled = false;
-            if (musicStatus) musicStatus.textContent = 'PAUSED · USE PLAYER CONTROLS TO RESUME';
-            updateSoundControl();
-          }
-        },
-        onError: event => {
-          soundEnabled = false;
-          if (musicStatus) musicStatus.textContent = 'PLAYER UNAVAILABLE · OPEN ON YOUTUBE';
-          updateSoundControl();
-          console.warn('YouTube embedded player error:', event.data);
-        }
-      }
-    });
-    return true;
-  } catch (error) {
-    soundEnabled = false;
-    if (musicStatus) musicStatus.textContent = 'PLAYER UNAVAILABLE · OPEN ON YOUTUBE';
-    musicPlayerFrame.innerHTML = '<div class="music-player-error">The embedded player could not load. Use “Open on YouTube” below.</div>';
-    updateSoundControl();
-    console.warn('YouTube music player could not initialise:', error);
-    return false;
-  }
-}
-
-async function enterPortfolio(withSound) {
-  if (withSound) {
-    startMusic().then(started => {
-      const status = document.querySelector('.intro-status');
-      if (!started && status) status.textContent = 'PLAYER UNAVAILABLE · OPEN ON YOUTUBE';
-    });
-  } else {
-    stopMusic();
-  }
-
+function enterPortfolio() {
   if (intro) {
     intro.classList.add('is-leaving');
     intro.setAttribute('aria-hidden', 'true');
@@ -391,28 +222,14 @@ async function enterPortfolio(withSound) {
 }
 
 entryButtons.forEach(button => {
-  button.addEventListener('click', () => {
-    enterPortfolio(button.dataset.entry === 'sound');
-  });
+  button.addEventListener('click', enterPortfolio);
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') {
-    if (musicPanel && !musicPanel.hidden) {
-      stopMusic();
-    } else if (intro && !intro.classList.contains('is-leaving')) {
-      enterPortfolio(false);
-    }
+  if (event.key === 'Escape' && intro && !intro.classList.contains('is-leaving')) {
+    enterPortfolio();
   }
 });
-
-soundButton?.addEventListener('click', () => {
-  if (soundEnabled) stopMusic();
-  else startMusic();
-});
-
-soundStopButton?.addEventListener('click', stopMusic);
-musicCloseButton?.addEventListener('click', stopMusic);
 
 if (menuTrigger && nav) {
   menuTrigger.addEventListener('click', () => {
@@ -464,9 +281,4 @@ if (year) year.textContent = new Date().getFullYear();
 window.addEventListener('pagehide', () => {
   introParticles?.destroy();
   heroParticles?.destroy();
-  if (youtubePlayer) {
-    try { youtubePlayer.stopVideo(); } catch {}
-    try { youtubePlayer.destroy(); } catch {}
-    youtubePlayer = null;
-  }
 });
