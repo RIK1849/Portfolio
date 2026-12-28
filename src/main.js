@@ -202,14 +202,133 @@ initialiseVisuals();
 
 const intro = document.getElementById('intro-screen');
 const entryButtons = document.querySelectorAll('[data-entry]');
+const backgroundAudio = document.getElementById('portfolio-audio');
+const soundButton = document.getElementById('sound-toggle');
+const soundLabel = document.getElementById('sound-label');
+const soundStopButton = document.getElementById('sound-stop');
 const nav = document.querySelector('.primary-nav');
 const navLinks = document.querySelectorAll('.primary-nav a');
 const menuTrigger = document.querySelector('.menu-trigger');
 
+const MUSIC_START_SECONDS = 3795;
+const MUSIC_END_SECONDS = 3915;
+const MUSIC_VOLUME = 0.28;
+let soundEnabled = false;
+let volumeFadeFrame = 0;
+let segmentResetInProgress = false;
 
+function fadeBackgroundAudio(target, duration = 1.8, onComplete) {
+  if (!backgroundAudio) {
+    onComplete?.();
+    return;
+  }
 
+  cancelAnimationFrame(volumeFadeFrame);
+  const initialVolume = backgroundAudio.volume;
+  const startTime = performance.now();
+  const durationMs = Math.max(1, duration * 1000);
 
-function enterPortfolio() {
+  const frame = now => {
+    const progress = Math.min(1, (now - startTime) / durationMs);
+    const eased = progress * progress * (3 - 2 * progress);
+    backgroundAudio.volume = initialVolume + (target - initialVolume) * eased;
+
+    if (progress < 1) {
+      volumeFadeFrame = requestAnimationFrame(frame);
+    } else {
+      volumeFadeFrame = 0;
+      backgroundAudio.volume = target;
+      onComplete?.();
+    }
+  };
+
+  volumeFadeFrame = requestAnimationFrame(frame);
+}
+
+function updateSoundControls() {
+  if (soundButton) {
+    soundButton.setAttribute('aria-pressed', String(soundEnabled));
+    soundButton.setAttribute(
+      'aria-label',
+      soundEnabled ? 'Turn background music off' : 'Turn background music on'
+    );
+    if (soundLabel) soundLabel.textContent = soundEnabled ? 'SOUND ON' : 'SOUND OFF';
+  }
+
+  if (soundStopButton) {
+    soundStopButton.hidden = !soundEnabled;
+    soundStopButton.setAttribute('aria-hidden', String(!soundEnabled));
+  }
+}
+
+async function startBackgroundAudio() {
+  if (!backgroundAudio) return false;
+  try {
+    cancelAnimationFrame(volumeFadeFrame);
+    backgroundAudio.pause();
+    backgroundAudio.volume = 0;
+    // Setting currentTime before metadata is available creates a pending seek.
+    backgroundAudio.currentTime = MUSIC_START_SECONDS;
+    await backgroundAudio.play();
+
+    soundEnabled = true;
+    segmentResetInProgress = false;
+    updateSoundControls();
+    fadeBackgroundAudio(MUSIC_VOLUME, 2.4);
+    return true;
+  } catch (error) {
+    soundEnabled = false;
+    updateSoundControls();
+    console.warn('Background audio could not start:', error);
+    return false;
+  }
+}
+
+function silenceBackgroundAudio() {
+  soundEnabled = false;
+  segmentResetInProgress = false;
+  updateSoundControls();
+  if (!backgroundAudio) return;
+
+  fadeBackgroundAudio(0, 0.6, () => {
+    backgroundAudio.pause();
+  });
+}
+
+backgroundAudio?.addEventListener('timeupdate', () => {
+  if (!soundEnabled || segmentResetInProgress || backgroundAudio.currentTime < MUSIC_END_SECONDS - 2) return;
+
+  segmentResetInProgress = true;
+  fadeBackgroundAudio(0, 1.6, async () => {
+    if (!soundEnabled) return;
+    try {
+      backgroundAudio.currentTime = MUSIC_START_SECONDS;
+      await backgroundAudio.play();
+      fadeBackgroundAudio(MUSIC_VOLUME, 1.6, () => {
+        segmentResetInProgress = false;
+      });
+    } catch (error) {
+      console.warn('Background audio loop could not resume:', error);
+      silenceBackgroundAudio();
+    }
+  });
+});
+
+backgroundAudio?.addEventListener('error', () => {
+  soundEnabled = false;
+  updateSoundControls();
+  console.warn('Background audio source could not be loaded.');
+});
+
+async function enterPortfolio(withSound = false) {
+  if (withSound) {
+    const started = await startBackgroundAudio();
+    const status = document.querySelector('.intro-status');
+    if (!started && status) status.textContent = 'AUDIO UNAVAILABLE · ENTERING IN SILENCE';
+  } else {
+    silenceBackgroundAudio();
+  }
+
   if (intro) {
     intro.classList.add('is-leaving');
     intro.setAttribute('aria-hidden', 'true');
@@ -222,14 +341,23 @@ function enterPortfolio() {
 }
 
 entryButtons.forEach(button => {
-  button.addEventListener('click', enterPortfolio);
+  button.addEventListener('click', () => {
+    enterPortfolio(button.dataset.entry === 'sound');
+  });
 });
 
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && intro && !intro.classList.contains('is-leaving')) {
-    enterPortfolio();
+    enterPortfolio(false);
   }
 });
+
+soundButton?.addEventListener('click', () => {
+  if (soundEnabled) silenceBackgroundAudio();
+  else startBackgroundAudio();
+});
+
+soundStopButton?.addEventListener('click', silenceBackgroundAudio);
 
 if (menuTrigger && nav) {
   menuTrigger.addEventListener('click', () => {
@@ -281,4 +409,6 @@ if (year) year.textContent = new Date().getFullYear();
 window.addEventListener('pagehide', () => {
   introParticles?.destroy();
   heroParticles?.destroy();
+  cancelAnimationFrame(volumeFadeFrame);
+  backgroundAudio?.pause();
 });
