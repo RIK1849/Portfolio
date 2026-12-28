@@ -183,6 +183,7 @@
   <div class="screen-vignette" aria-hidden="true"></div>
 
   <audio id="portfolio-audio" preload="metadata" src="https://d2ol7oe51mr4n9.cloudfront.net/user_3DUlV6XP2DJfsOaUlnsGUaPAYND/d012d7cf-3359-49ef-9c10-065b291f942e.mp3"></audio>
+  <canvas class="portfolio-scene" id="portfolio-scene" aria-hidden="true"></canvas>
 
   <div class="intro-screen" id="intro-screen" aria-label="Portfolio introduction">
     <canvas class="intro-canvas" id="intro-particles" aria-hidden="true"></canvas>
@@ -229,7 +230,7 @@
   </header>
 
   <main id="main">
-    <section class="hero" id="top" aria-labelledby="hero-title">
+    <section class="hero" id="top" data-scene-index="0" aria-labelledby="hero-title">
       <canvas id="particle-field" class="particle-field" aria-hidden="true"></canvas>
       <div class="hero-shade" aria-hidden="true"></div>
       <div class="hero-meta"><span>ENDPOINT SECURITY ENGINEER</span><span>GUJARAT, INDIA / 2026</span></div>
@@ -252,7 +253,7 @@
       </div>
     </div>
 
-    <section class="section archive-section" id="work">
+    <section class="section archive-section" id="work" data-scene-index="1">
       <div class="section-aside"><span>01 / SELECTED WORK</span><span class="aside-rule"></span><span class="aside-note">METHODS<br>NOT MARKETING</span></div>
       <div class="section-content">
         <div class="section-intro">
@@ -261,7 +262,7 @@
           <p class="intro-copy">A closer look at the domains I work in: enterprise endpoint security, host-level investigation and security-event correlation. Confidential customer information is never reproduced here.</p>
         </div>
 
-        <div class="archive-list">
+        <div class="archive-list" data-scene-index="3">
           <article class="archive-entry">
             <div class="archive-index">01<span> / 03</span></div>
             <div class="archive-visual visual-endpoint" aria-hidden="true"><div class="visual-grid"></div><div class="endpoint-window"><div class="window-bar"><i></i><i></i><i></i><span>ENDPOINT / TELEMETRY</span></div><div class="window-body"><div class="process-row"><b></b><span>explorer.exe</span><small>USER</small></div><div class="process-row active"><b></b><span>powershell.exe</span><small>PROCESS</small></div><div class="process-row"><b></b><span>child-process.exe</span><small>CHILD</small></div><div class="event-line"><i></i><i></i><i></i><i></i><i></i></div><small class="window-foot">PROCESS TREE / EVENT CORRELATION</small></div></div><span class="visual-stamp">CASE STUDY / 001</span></div>
@@ -301,7 +302,7 @@
       </div>
     </section>
 
-    <section class="section experience-section" id="experience">
+    <section class="section experience-section" id="experience" data-scene-index="2">
       <div class="section-aside"><span>02 / EXPERIENCE</span><span class="aside-rule"></span><span class="aside-note">2023 — 2026<br>AHMEDABAD, IN</span></div>
       <div class="section-content">
         <div class="section-intro split-intro">
@@ -332,7 +333,7 @@
       </div>
     </section>
 
-    <section class="section profile-section" id="profile">
+    <section class="section profile-section" id="profile" data-scene-index="7">
       <div class="section-aside"><span>03 / PROFILE</span><span class="aside-rule"></span><span class="aside-note">THE PERSON<br>BEHIND THE SIGNAL</span></div>
       <div class="section-content">
         <div class="section-intro"><p class="overline">ABOUT RUTVIK</p><h2>Curious by nature.<br><em>Evidence by habit.</em></h2></div>
@@ -355,7 +356,7 @@
       </div>
     </section>
 
-    <section class="section capabilities-section" id="capabilities">
+    <section class="section capabilities-section" id="capabilities" data-scene-index="4">
       <div class="section-aside"><span>04 / TECHNICAL RANGE</span><span class="aside-rule"></span><span class="aside-note">TOOLS ARE<br>NOT THE METHOD</span></div>
       <div class="section-content">
         <div class="section-intro split-intro"><div><p class="overline">CAPABILITIES</p><h2>Understand the system.<br><em>Then the signal.</em></h2></div><p class="intro-copy">A practical toolkit across endpoint security, host investigation, SIEM, operating systems, networking and automation. No artificial skill percentages.</p></div>
@@ -370,7 +371,7 @@
       </div>
     </section>
 
-    <section class="section recognition-section" id="recognition">
+    <section class="section recognition-section" id="recognition" data-scene-index="6">
       <div class="section-aside"><span>05 / RECOGNITION</span><span class="aside-rule"></span><span class="aside-note">RECOGNISED<br>CONTRIBUTION</span></div>
       <div class="section-content">
         <div class="section-intro"><p class="overline">RECOGNITION & CREDENTIALS</p><h2>Consistency<br><em>gets noticed.</em></h2></div>
@@ -379,7 +380,7 @@
           <div class="recognition-detail"><h3>Technical contribution beyond the case queue.</h3><p>Recognised among the top two Sophos Staff Community Contributors overall for CY25, following quarterly contributor recognition in Q2, Q3 and Q4.</p><a href="https://www.linkedin.com/in/rutvik-chavda-584b37197/" target="_blank" rel="noopener">VIEW PROFESSIONAL PROFILE ↗</a></div>
         </div>
         <div class="recognition-rows"><div><span>CY25</span><strong>Top 10 Support Engineer — Sophos Global</strong><small>Global support-performance recognition.</small></div><div><span>Q2–Q4 2025</span><strong>Sophos Staff Community Contributor</strong><small>Quarterly contributor recognition.</small></div><div><span>JAN 2025</span><strong>Sophos Community Staff Spotlight</strong><small><a href="https://community.sophos.com/b/community-blog/posts/sophos-community---staff-spotlight-rutvik-chavda" target="_blank" rel="noopener">Read the official Sophos feature ↗</a></small></div></div>
-        <div class="credentials">
+        <div class="credentials" data-scene-index="5">
           <div class="credentials-heading"><span>PROFESSIONAL CERTIFICATIONS</span><small>Only confirmed credentials are listed.</small></div>
           <div class="credential-list">
             <div><span>COMPTIA</span><strong>Security+ <small>SY0-701</small></strong></div>
@@ -393,7 +394,7 @@
       </div>
     </section>
 
-    <section class="contact-section" id="contact">
+    <section class="contact-section" id="contact" data-scene-index="8">
       <div class="contact-topline"><span>06 / CONTACT</span><span>OPEN TO SECURITY ENGINEERING OPPORTUNITIES</span></div>
       <div class="contact-body"><p class="overline">HAVE A GOOD PROBLEM TO SOLVE?</p><h2>Let's get<br><em>to the bottom of it.</em></h2><p>Open to Endpoint Security Engineer, SOC Analyst, EDR/XDR, DFIR and Incident Response opportunities.</p><div class="contact-actions" aria-label="Contact and résumé actions">
           <a class="contact-email" href="mailto:chavdarutvik1849@gmail.com" aria-label="Email Rutvik Chavda">

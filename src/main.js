@@ -200,6 +200,25 @@ async function initialiseVisuals() {
 }
 initialiseVisuals();
 
+let destroyPortfolioScene = null;
+let portfolioSceneLoading = false;
+
+async function startPortfolioScene() {
+  const canvas = document.getElementById('portfolio-scene');
+  if (!canvas || destroyPortfolioScene || portfolioSceneLoading) return;
+  portfolioSceneLoading = true;
+
+  try {
+    const { mountScene } = await import('./scene.js');
+    destroyPortfolioScene = mountScene(canvas);
+  } catch (error) {
+    canvas.dataset.webgl = 'unavailable';
+    console.warn('3D portfolio scene unavailable; CSS depth styling remains active.', error);
+  } finally {
+    portfolioSceneLoading = false;
+  }
+}
+
 const intro = document.getElementById('intro-screen');
 const entryButtons = document.querySelectorAll('[data-entry]');
 const backgroundAudio = document.getElementById('portfolio-audio');
@@ -335,6 +354,7 @@ async function enterPortfolio(withSound = false) {
   }
   document.body.classList.remove('pre-entry');
   document.body.classList.add('entered');
+  startPortfolioScene();
   window.setTimeout(() => {
     if (intro) intro.hidden = true;
   }, 1450);
@@ -411,4 +431,6 @@ window.addEventListener('pagehide', () => {
   heroParticles?.destroy();
   cancelAnimationFrame(volumeFadeFrame);
   backgroundAudio?.pause();
+  destroyPortfolioScene?.();
+  destroyPortfolioScene = null;
 });

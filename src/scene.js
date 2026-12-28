@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 
 const COLORS = {
-  mint: 0xb9ff6a,
-  teal: 0x61d5cb,
-  cyan: 0x63b9f5,
-  blue: 0x83a7ff,
-  amber: 0xffc56f,
-  violet: 0xb7a1ff,
-  coral: 0xff8b91,
-  white: 0xe6eee9,
+  mint: 0xc6d7e6,
+  teal: 0x8daabd,
+  cyan: 0xa9c8df,
+  blue: 0x7695b4,
+  amber: 0xb8c5d1,
+  violet: 0x9aaec3,
+  coral: 0x8ca6bb,
+  white: 0xf0f4f7,
 };
 
 function mat(color, opacity = 0.75, options = {}) {
@@ -337,15 +337,15 @@ export function mountScene(canvas) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
 
-  const ambient = new THREE.AmbientLight(0x8fc9b4, 1.1);
+  const ambient = new THREE.AmbientLight(0x9fb4c7, 1.05);
   scene.add(ambient);
-  const keyLight = new THREE.PointLight(COLORS.mint, 24, 18);
+  const keyLight = new THREE.PointLight(COLORS.mint, 20, 18);
   keyLight.position.set(3, 2.5, 4);
   scene.add(keyLight);
-  const coolLight = new THREE.PointLight(COLORS.cyan, 15, 16);
+  const coolLight = new THREE.PointLight(COLORS.cyan, 13, 16);
   coolLight.position.set(-3, -2.2, 3);
   scene.add(coolLight);
-  const rimLight = new THREE.PointLight(COLORS.violet, 10, 12);
+  const rimLight = new THREE.PointLight(COLORS.violet, 8, 12);
   rimLight.position.set(0, 4, -2);
   scene.add(rimLight);
 
@@ -393,7 +393,7 @@ export function mountScene(canvas) {
   const particleGeometry = new THREE.BufferGeometry();
   particleGeometry.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
   particleGeometry.setAttribute('size', new THREE.BufferAttribute(particleSizes, 1));
-  const particleMaterial = new THREE.PointsMaterial({ color: 0xb8ebd2, size: 0.026, transparent: true, opacity: 0.36, sizeAttenuation: true, depthWrite: false });
+  const particleMaterial = new THREE.PointsMaterial({ color: 0xc4d8e8, size: 0.024, transparent: true, opacity: 0.36, sizeAttenuation: true, depthWrite: false });
   particleMaterial.userData.baseOpacity = 0.36;
   const particles = new THREE.Points(particleGeometry, particleMaterial);
   world.add(particles);
