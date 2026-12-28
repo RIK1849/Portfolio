@@ -205,194 +205,178 @@ const entryButtons = document.querySelectorAll('[data-entry]');
 const soundButton = document.getElementById('sound-toggle');
 const soundLabel = document.getElementById('sound-label');
 const soundStopButton = document.getElementById('sound-stop');
+const musicPanel = document.getElementById('music-panel');
+const musicPlayerFrame = document.getElementById('music-player-frame');
+const musicCloseButton = document.getElementById('music-close');
+const musicStatus = document.getElementById('music-status');
 const nav = document.querySelector('.primary-nav');
 const navLinks = document.querySelectorAll('.primary-nav a');
 const menuTrigger = document.querySelector('.menu-trigger');
 
 
 
-let audioContext;
-let masterGain;
-let audioNodes = [];
+
+const YOUTUBE_VIDEO_ID = '_ITiwPMUzho';
+// Tracklist entry: Önigirisu — Astronaut, 01:03:15 to 01:05:15.
+const MUSIC_START_SECONDS = 3795;
+const MUSIC_END_SECONDS = 3915;
+
+let youtubePlayer = null;
+let youtubeApiPromise = null;
 let soundEnabled = false;
-let fadeFrame = 0;
-let filterLfo;
-let filterLfoGain;
 
-function createSoftReverb(context) {
-  const seconds = 3.6;
-  const length = Math.floor(context.sampleRate * seconds);
-  const impulse = context.createBuffer(2, length, context.sampleRate);
-  for (let channel = 0; channel < 2; channel++) {
-    const data = impulse.getChannelData(channel);
-    for (let i = 0; i < length; i++) {
-      const progress = i / length;
-      const diffuse = Math.random() * 2 - 1;
-      data[i] = diffuse * Math.pow(1 - progress, 3.6) * 0.55;
-    }
-  }
-  const convolver = context.createConvolver();
-  convolver.buffer = impulse;
-  return convolver;
-}
+function loadYouTubeIframeApi() {
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  if (youtubeApiPromise) return youtubeApiPromise;
 
-function fadeAmbientTo(target, duration = 3, onComplete) {
-  if (!masterGain) {
-    onComplete?.();
-    return;
-  }
+  youtubeApiPromise = new Promise((resolve, reject) => {
+    const previousCallback = window.onYouTubeIframeAPIReady;
+    const script = document.createElement('script');
+    const timeout = window.setTimeout(() => {
+      youtubeApiPromise = null;
+      reject(new Error('YouTube player API timed out.'));
+    }, 15000);
 
-  cancelAnimationFrame(fadeFrame);
-  const startedAt = performance.now();
-  const from = masterGain.gain.value;
-  const span = Math.max(1, duration * 1000);
+    window.onYouTubeIframeAPIReady = () => {
+      window.clearTimeout(timeout);
+      if (typeof previousCallback === 'function') previousCallback();
+      resolve(window.YT);
+    };
 
-  const step = now => {
-    const progress = Math.min(1, (now - startedAt) / span);
-    // Smoothstep avoids an abrupt start or stop, even if the user clicks twice.
-    const eased = progress * progress * (3 - 2 * progress);
-    masterGain.gain.value = from + (target - from) * eased;
-    if (progress < 1) {
-      fadeFrame = requestAnimationFrame(step);
-    } else {
-      fadeFrame = 0;
-      masterGain.gain.value = target;
-      onComplete?.();
-    }
-  };
-
-  fadeFrame = requestAnimationFrame(step);
-}
-
-function buildAmbientSound(context) {
-  masterGain = context.createGain();
-  masterGain.gain.value = 0;
-  masterGain.connect(context.destination);
-
-  const dryGain = context.createGain();
-  dryGain.gain.value = 0.84;
-  const reverb = createSoftReverb(context);
-  const wetGain = context.createGain();
-  wetGain.gain.value = 0.16;
-  const lowPass = context.createBiquadFilter();
-  lowPass.type = 'lowpass';
-  lowPass.frequency.value = 1420;
-  lowPass.Q.value = 0.32;
-
-  dryGain.connect(masterGain);
-  reverb.connect(wetGain);
-  wetGain.connect(masterGain);
-
-  // A warm D-minor add9 pad: rounded sine voices, no hiss, no beat and no sharp transients.
-  // The register stays in the midrange so it remains audible on ordinary laptop speakers.
-  const notes = [
-    { hz: 146.83, level: 0.34, pan: -0.24 },
-    { hz: 220.00, level: 0.27, pan: 0.22 },
-    { hz: 261.63, level: 0.22, pan: -0.08 },
-    { hz: 329.63, level: 0.17, pan: 0.16 },
-    { hz: 392.00, level: 0.095, pan: -0.18 },
-    { hz: 440.00, level: 0.055, pan: 0.2 }
-  ];
-
-  notes.forEach((note, index) => {
-    const oscillator = context.createOscillator();
-    const voiceGain = context.createGain();
-    const panner = context.createStereoPanner();
-
-    oscillator.type = 'sine';
-    oscillator.frequency.value = note.hz;
-    oscillator.detune.value = index % 2 === 0 ? -1.7 : 1.4;
-    voiceGain.gain.value = note.level;
-    panner.pan.value = note.pan;
-
-    oscillator.connect(voiceGain);
-    voiceGain.connect(panner);
-    panner.connect(lowPass);
-    oscillator.start();
-    audioNodes.push(oscillator);
+    script.src = 'https://www.youtube.com/iframe_api';
+    script.async = true;
+    script.onerror = () => {
+      window.clearTimeout(timeout);
+      youtubeApiPromise = null;
+      reject(new Error('YouTube player API could not load.'));
+    };
+    document.head.appendChild(script);
   });
 
-  // A quiet fifth above the chord adds air without turning the ambience into a melody.
-  const overtone = context.createOscillator();
-  const overtoneGain = context.createGain();
-  const overtonePan = context.createStereoPanner();
-  overtone.type = 'sine';
-  overtone.frequency.value = 587.33;
-  overtone.detune.value = 1.2;
-  overtoneGain.gain.value = 0.018;
-  overtonePan.pan.value = 0.32;
-  overtone.connect(overtoneGain);
-  overtoneGain.connect(overtonePan);
-  overtonePan.connect(lowPass);
-  overtone.start();
-  audioNodes.push(overtone);
-
-  lowPass.connect(dryGain);
-  lowPass.connect(reverb);
-
-  // Very slow filter drift adds movement without an audible wobble.
-  filterLfo = context.createOscillator();
-  filterLfoGain = context.createGain();
-  filterLfo.type = 'sine';
-  filterLfo.frequency.value = 0.028;
-  filterLfoGain.gain.value = 175;
-  filterLfo.connect(filterLfoGain);
-  filterLfoGain.connect(lowPass.frequency);
-  filterLfo.start();
-  audioNodes.push(filterLfo);
-}
-
-async function enableAmbientSound() {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return false;
-  if (soundEnabled) return true;
-
-  try {
-    audioContext ||= new AudioContextClass();
-    if (!masterGain) buildAmbientSound(audioContext);
-    if (audioContext.state === 'suspended') await audioContext.resume();
-
-    soundEnabled = true;
-    updateSoundControl();
-    fadeAmbientTo(0.22, 4.2);
-    return true;
-  } catch (error) {
-    soundEnabled = false;
-    updateSoundControl();
-    console.warn('Ambient audio could not start:', error);
-    return false;
-  }
-}
-
-async function disableAmbientSound() {
-  soundEnabled = false;
-  updateSoundControl();
-
-  if (!audioContext || !masterGain) return;
-  fadeAmbientTo(0, 1.15, () => {
-    if (audioContext?.state === 'running') audioContext.suspend();
-  });
+  return youtubeApiPromise;
 }
 
 function updateSoundControl() {
   if (soundButton) {
     soundButton.setAttribute('aria-pressed', String(soundEnabled));
-    soundButton.setAttribute('aria-label', soundEnabled ? 'Ambient sound is on. Click to turn it off.' : 'Ambient sound is off. Click to turn it on.');
-    if (soundLabel) soundLabel.textContent = soundEnabled ? 'SOUND ON' : 'SOUND OFF';
+    soundButton.setAttribute(
+      'aria-label',
+      soundEnabled ? 'Music is playing. Click to stop it.' : 'Play the selected music passage'
+    );
+    if (soundLabel) soundLabel.textContent = soundEnabled ? 'NOW PLAYING' : 'PLAY MUSIC';
   }
+
   if (soundStopButton) {
     soundStopButton.hidden = !soundEnabled;
     soundStopButton.setAttribute('aria-hidden', String(!soundEnabled));
   }
 }
 
+function stopMusic() {
+  soundEnabled = false;
+
+  if (youtubePlayer) {
+    try { youtubePlayer.stopVideo(); } catch {}
+    try { youtubePlayer.destroy(); } catch {}
+    youtubePlayer = null;
+  }
+
+  if (musicPlayerFrame) {
+    musicPlayerFrame.replaceChildren();
+  }
+  if (musicPanel) musicPanel.hidden = true;
+  if (musicStatus) musicStatus.textContent = 'STOPPED';
+
+  updateSoundControl();
+}
+
+async function startMusic() {
+  if (!musicPanel || !musicPlayerFrame) return false;
+
+  if (youtubePlayer) {
+    musicPanel.hidden = false;
+    try {
+      youtubePlayer.playVideo();
+      soundEnabled = true;
+      if (musicStatus) musicStatus.textContent = 'PLAYING · SELECTED PASSAGE';
+      updateSoundControl();
+      return true;
+    } catch (error) {
+      console.warn('Could not resume YouTube playback:', error);
+    }
+  }
+
+  musicPanel.hidden = false;
+  soundEnabled = true;
+  if (musicStatus) musicStatus.textContent = 'CONNECTING TO YOUTUBE…';
+  updateSoundControl();
+
+  const playerMount = document.createElement('div');
+  playerMount.id = 'rutvik-youtube-player';
+  musicPlayerFrame.replaceChildren(playerMount);
+
+  try {
+    const YT = await loadYouTubeIframeApi();
+    youtubePlayer = new YT.Player('rutvik-youtube-player', {
+      width: '356',
+      height: '200',
+      videoId: YOUTUBE_VIDEO_ID,
+      playerVars: {
+        autoplay: 1,
+        controls: 1,
+        disablekb: 0,
+        fs: 1,
+        playsinline: 1,
+        rel: 0,
+        start: MUSIC_START_SECONDS,
+        end: MUSIC_END_SECONDS,
+        origin: window.location.origin
+      },
+      events: {
+        onReady: event => {
+          try { event.target.playVideo(); } catch {}
+          if (musicStatus) musicStatus.textContent = 'PLAYING · ASTRONAUT';
+        },
+        onStateChange: event => {
+          if (event.data === YT.PlayerState.ENDED) {
+            stopMusic();
+          } else if (event.data === YT.PlayerState.PLAYING) {
+            soundEnabled = true;
+            if (musicStatus) musicStatus.textContent = 'PLAYING · ASTRONAUT';
+            updateSoundControl();
+          } else if (event.data === YT.PlayerState.PAUSED) {
+            soundEnabled = false;
+            if (musicStatus) musicStatus.textContent = 'PAUSED · USE PLAYER CONTROLS TO RESUME';
+            updateSoundControl();
+          }
+        },
+        onError: event => {
+          soundEnabled = false;
+          if (musicStatus) musicStatus.textContent = 'PLAYER UNAVAILABLE · OPEN ON YOUTUBE';
+          updateSoundControl();
+          console.warn('YouTube embedded player error:', event.data);
+        }
+      }
+    });
+    return true;
+  } catch (error) {
+    soundEnabled = false;
+    if (musicStatus) musicStatus.textContent = 'PLAYER UNAVAILABLE · OPEN ON YOUTUBE';
+    musicPlayerFrame.innerHTML = '<div class="music-player-error">The embedded player could not load. Use “Open on YouTube” below.</div>';
+    updateSoundControl();
+    console.warn('YouTube music player could not initialise:', error);
+    return false;
+  }
+}
+
 async function enterPortfolio(withSound) {
   if (withSound) {
-    const started = await enableAmbientSound();
-    const status = document.querySelector('.intro-status');
-    if (!started && status) status.textContent = 'AUDIO UNAVAILABLE · ENTERING IN SILENCE';
+    startMusic().then(started => {
+      const status = document.querySelector('.intro-status');
+      if (!started && status) status.textContent = 'PLAYER UNAVAILABLE · OPEN ON YOUTUBE';
+    });
   } else {
-    await disableAmbientSound();
+    stopMusic();
   }
 
   if (intro) {
@@ -401,7 +385,6 @@ async function enterPortfolio(withSound) {
   }
   document.body.classList.remove('pre-entry');
   document.body.classList.add('entered');
-  updateSoundControl();
   window.setTimeout(() => {
     if (intro) intro.hidden = true;
   }, 1450);
@@ -414,19 +397,22 @@ entryButtons.forEach(button => {
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && intro && !intro.classList.contains('is-leaving')) {
-    enterPortfolio(false);
+  if (event.key === 'Escape') {
+    if (musicPanel && !musicPanel.hidden) {
+      stopMusic();
+    } else if (intro && !intro.classList.contains('is-leaving')) {
+      enterPortfolio(false);
+    }
   }
 });
 
-soundButton?.addEventListener('click', async () => {
-  if (soundEnabled) await disableAmbientSound();
-  else await enableAmbientSound();
+soundButton?.addEventListener('click', () => {
+  if (soundEnabled) stopMusic();
+  else startMusic();
 });
 
-soundStopButton?.addEventListener('click', () => {
-  disableAmbientSound();
-});
+soundStopButton?.addEventListener('click', stopMusic);
+musicCloseButton?.addEventListener('click', stopMusic);
 
 if (menuTrigger && nav) {
   menuTrigger.addEventListener('click', () => {
@@ -478,8 +464,9 @@ if (year) year.textContent = new Date().getFullYear();
 window.addEventListener('pagehide', () => {
   introParticles?.destroy();
   heroParticles?.destroy();
-  cancelAnimationFrame(fadeFrame);
-  audioNodes.forEach(node => { try { node.stop(); } catch {} });
-  audioNodes = [];
-  audioContext?.close();
+  if (youtubePlayer) {
+    try { youtubePlayer.stopVideo(); } catch {}
+    try { youtubePlayer.destroy(); } catch {}
+    youtubePlayer = null;
+  }
 });
