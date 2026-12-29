@@ -331,7 +331,7 @@ export function mountScene(canvas) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
   camera.position.set(0, 0, 9.2);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.05 : 1.45));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.1 : 1.55));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -417,7 +417,7 @@ export function mountScene(canvas) {
     camera.aspect = width / height;
     camera.position.z = width < 680 ? 10.8 : 9.2;
     camera.updateProjectionMatrix();
-    world.position.x = width < 680 ? 0.05 : width < 1050 ? 1.45 : 2.62;
+    world.position.x = width < 680 ? 0.05 : width < 1050 ? 1.55 : 2.72;
     world.position.y = width < 680 ? -0.12 : 0;
   };
 

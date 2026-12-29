@@ -229,6 +229,186 @@ const nav = document.querySelector('.primary-nav');
 const navLinks = document.querySelectorAll('.primary-nav a');
 const menuTrigger = document.querySelector('.menu-trigger');
 
+const themeToggle = document.getElementById('theme-toggle');
+const scrollProgressFill = document.getElementById('scroll-progress-fill');
+const railLinks = document.querySelectorAll('[data-rail]');
+const practiceTabs = document.querySelectorAll('[data-practice]');
+const labFilters = document.querySelectorAll('[data-lab-filter]');
+const labSearch = document.getElementById('lab-search');
+const toolkitFilters = document.querySelectorAll('[data-tool-filter]');
+
+function setTheme(theme) {
+  const selected = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = selected;
+  if (themeToggle) {
+    const lightMode = selected === 'light';
+    themeToggle.setAttribute('aria-label', lightMode ? 'Switch to dark theme' : 'Switch to light theme');
+    themeToggle.setAttribute('aria-pressed', String(lightMode));
+    const label = themeToggle.querySelector('.theme-toggle-label');
+    if (label) label.textContent = lightMode ? 'DARK' : 'LIGHT';
+  }
+  try { localStorage.setItem('rc-theme', selected); } catch {}
+}
+
+try {
+  setTheme(localStorage.getItem('rc-theme') || 'dark');
+} catch {
+  setTheme('dark');
+}
+
+themeToggle?.addEventListener('click', () => {
+  setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+});
+
+const practiceContent = {
+  endpoint: {
+    code: 'PRACTICE / 01',
+    eyebrow: 'ENDPOINT / EDR-XDR',
+    title: 'Investigate beyond the alert.',
+    description: 'Establish endpoint context, trace process ancestry, review available telemetry and validate whether observed activity supports the detection. My Sophos background includes enterprise endpoint protection, EDR/XDR investigations and complex technical escalations.',
+    tags: ['EDR / XDR', 'PROCESS TREE', 'IOC / IOA', 'CONTAINMENT']
+  },
+  forensics: {
+    code: 'PRACTICE / 02',
+    eyebrow: 'WINDOWS / DFIR',
+    title: 'Reconstruct what happened on the host.',
+    description: 'Correlate Windows Event Logs, Sysmon and host artefacts into a time-ordered account. Separate directly observed evidence from interpretation, and document where the available evidence ends.',
+    tags: ['EVENT LOGS', 'SYSMON', 'REGISTRY', 'PREFETCH / AMCACHE']
+  },
+  detection: {
+    code: 'PRACTICE / 03',
+    eyebrow: 'SIEM / THREAT HUNTING',
+    title: 'Test the hypothesis against telemetry.',
+    description: 'Use SIEM searches and event correlation to validate detection logic, investigate suspicious behaviour and reduce ambiguity. Map relevant activity to ATT&CK where the evidence supports it.',
+    tags: ['SPLUNK', 'SPL', 'MITRE ATT&CK', 'CORRELATION']
+  },
+  response: {
+    code: 'PRACTICE / 04',
+    eyebrow: 'INCIDENT RESPONSE',
+    title: 'Make the next action defensible.',
+    description: 'Support incident handling through structured triage, evidence review, containment validation and remediation checks. Communicate scope, confidence and unresolved questions clearly.',
+    tags: ['TRIAGE', 'SCOPE', 'CONTAINMENT', 'REMEDIATION']
+  },
+  engineering: {
+    code: 'PRACTICE / 05',
+    eyebrow: 'TECHNICAL SUPPORT ENGINEERING',
+    title: 'Solve the behaviour behind the symptom.',
+    description: 'Reproduce endpoint, policy, deployment, performance and connectivity issues in controlled environments. Collect diagnostics, identify relevant evidence and escalate with clear technical documentation.',
+    tags: ['SOPHOS CENTRAL', 'DIAGNOSTICS', 'POWERSHELL', 'ESCALATIONS']
+  }
+};
+
+function selectPractice(key) {
+  const item = practiceContent[key];
+  if (!item) return;
+  practiceTabs.forEach(tab => {
+    const active = tab.dataset.practice === key;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+  const code = document.getElementById('practice-code');
+  const eyebrow = document.getElementById('practice-eyebrow');
+  const title = document.getElementById('practice-title');
+  const description = document.getElementById('practice-description');
+  const tags = document.getElementById('practice-tags');
+  if (code) code.textContent = item.code;
+  if (eyebrow) eyebrow.textContent = item.eyebrow;
+  if (title) title.textContent = item.title;
+  if (description) description.textContent = item.description;
+  if (tags) {
+    tags.replaceChildren(...item.tags.map(tag => {
+      const span = document.createElement('span');
+      span.textContent = tag;
+      return span;
+    }));
+  }
+  const visual = document.querySelector('.practice-detail-visual');
+  if (visual) visual.dataset.practiceVisual = key;
+}
+practiceTabs.forEach(tab => tab.addEventListener('click', () => selectPractice(tab.dataset.practice)));
+practiceTabs.forEach((tab, index) => tab.addEventListener('keydown', event => {
+  if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(event.key)) return;
+  event.preventDefault();
+  const direction = ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1;
+  const next = practiceTabs[(index + direction + practiceTabs.length) % practiceTabs.length];
+  next?.focus();
+  next?.click();
+}));
+if (practiceTabs.length) selectPractice('endpoint');
+
+let activeLabFilter = 'all';
+function filterLabEvents() {
+  const query = (labSearch?.value || '').trim().toLowerCase();
+  const events = [...document.querySelectorAll('#lab-event-list .lab-event')];
+  let visible = 0;
+  events.forEach(event => {
+    const matchesType = activeLabFilter === 'all' || event.dataset.kind === activeLabFilter;
+    const matchesQuery = !query || event.textContent.toLowerCase().includes(query);
+    const show = matchesType && matchesQuery;
+    event.hidden = !show;
+    if (show) visible += 1;
+  });
+  const count = document.getElementById('lab-event-count');
+  const empty = document.getElementById('lab-empty');
+  if (count) count.textContent = String(visible).padStart(2, '0');
+  if (empty) empty.hidden = visible !== 0;
+}
+labFilters.forEach(button => button.addEventListener('click', () => {
+  activeLabFilter = button.dataset.labFilter || 'all';
+  labFilters.forEach(filter => {
+    const active = filter === button;
+    filter.classList.toggle('is-active', active);
+    filter.setAttribute('aria-pressed', String(active));
+  });
+  filterLabEvents();
+}));
+labSearch?.addEventListener('input', filterLabEvents);
+
+let activeToolFilter = 'all';
+toolkitFilters.forEach(button => button.addEventListener('click', () => {
+  activeToolFilter = button.dataset.toolFilter || 'all';
+  toolkitFilters.forEach(filter => {
+    const active = filter === button;
+    filter.classList.toggle('is-active', active);
+    filter.setAttribute('aria-pressed', String(active));
+  });
+  document.querySelectorAll('[data-tool-category]').forEach(card => {
+    card.hidden = activeToolFilter !== 'all' && card.dataset.toolCategory !== activeToolFilter;
+  });
+}));
+
+function updateScrollInterface() {
+  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+  if (scrollProgressFill) scrollProgressFill.style.transform = 'scaleX(' + progress + ')';
+  const targets = [...document.querySelectorAll('main section[id]')];
+  let current = 'top';
+  const threshold = window.innerHeight * 0.42;
+  for (const section of targets) {
+    if (section.getBoundingClientRect().top <= threshold) current = section.id;
+  }
+  railLinks.forEach(link => {
+    const active = link.dataset.rail === current;
+    link.classList.toggle('is-active', active);
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+let scrollUpdatePending = false;
+window.addEventListener('scroll', () => {
+  if (scrollUpdatePending) return;
+  scrollUpdatePending = true;
+  requestAnimationFrame(() => {
+    updateScrollInterface();
+    scrollUpdatePending = false;
+  });
+}, { passive: true });
+window.addEventListener('resize', updateScrollInterface, { passive: true });
+updateScrollInterface();
+
+
+
 const MUSIC_START_SECONDS = 3795;
 const MUSIC_END_SECONDS = 3915;
 const MUSIC_VOLUME = 0.28;
@@ -407,7 +587,7 @@ if ('IntersectionObserver' in window) {
   }, { rootMargin: '-35% 0px -55% 0px' });
   observedSections.forEach(section => sectionObserver.observe(section));
 
-  const revealTargets = document.querySelectorAll('.section-intro,.archive-entry,.timeline-row,.profile-copy,.profile-card,.capability-grid article,.recognition-main,.recognition-rows>div,.credentials,.education-line,.contact-body');
+  const revealTargets = document.querySelectorAll('.section-intro,.archive-entry,.timeline-row,.profile-copy,.profile-card,.toolkit-card,.approach-flow article,.note-card,.recognition-main,.recognition-rows>div,.credentials,.education-line,.contact-body,.lab-console,.practice-explorer');
   const revealObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
