@@ -856,3 +856,52 @@ html[data-theme="light"] .nav a.current::after {
 @media(prefers-reduced-motion:reduce) {
   .nav a::after,.rail-rocket { animation:none!important; }
 }
+
+
+/* Final viewport lanes: scrollbar, section rail and utility stack never collide. */
+@media(min-width:1301px) {
+  .rail { right:22px; }
+  .utility-stack {
+    right:78px;
+    bottom:22px;
+    gap:11px;
+    pointer-events:none;
+  }
+  .utility-stack .utility-button { pointer-events:auto; }
+  .contact-wrap { padding-right:76px; }
+  .site-footer { padding-right:8px; }
+}
+@media(min-width:1051px) and (max-width:1300px) {
+  .rail { right:14px; }
+  .utility-stack { right:62px; }
+}
+@media(max-width:1050px) and (min-width:701px) {
+  .rail { right:12px; }
+  .utility-stack { right:58px; }
+}
+@media(max-width:700px) {
+  .rail { display:none; }
+  .utility-stack {
+    right:12px;
+    bottom:12px;
+    gap:8px;
+  }
+  .utility-stack .utility-button {
+    width:38px;
+    height:38px;
+  }
+}
+html[data-theme="light"] {
+  scrollbar-color:#7436b6 #eee8f5;
+}
+html[data-theme="light"]::-webkit-scrollbar-track {
+  background:#eee8f5;
+  border-left-color:rgba(66,42,87,.12);
+}
+html[data-theme="light"]::-webkit-scrollbar-thumb {
+  border-color:rgba(255,255,255,.75);
+  background:linear-gradient(180deg,#c99aff 0%,#8a45c9 45%,#57208f 100%);
+}
+@media(prefers-reduced-motion:reduce) {
+  .utility-button:hover { transform:none; }
+}
