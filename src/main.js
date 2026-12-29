@@ -265,7 +265,7 @@ if(cyberScrollbar&&cyberThumb){
     cyberScrollPointerId=event.pointerId;
     cyberScrollbar.classList.add('is-dragging');
     const thumbRect=cyberThumb.getBoundingClientRect();
-    cyberScrollDragOffset=cyberThumb.contains(event.target)?event.clientY-thumbRect.top:thumbRect.height/2;
+    cyberScrollDragOffset=(cyberThumb.contains(event.target)|| (event.clientY>=thumbRect.top&&event.clientY<=thumbRect.bottom))?event.clientY-thumbRect.top:thumbRect.height/2;
     try{cyberScrollbar.setPointerCapture(event.pointerId)}catch{}
     scrollFromCyberPointer(event.clientY,cyberScrollDragOffset);
   });
@@ -306,7 +306,7 @@ function initCyberCursor(){
     cyberCursorTrail.style.transform='translate3d('+(event.clientX-1)+'px,'+(event.clientY+2)+'px,0) translate(-50%,-50%)';
     cyberCursor.classList.add('is-visible');
     cyberCursorTrail.classList.add('is-visible');
-    const interactive=event.target instanceof Element&&event.target.closest('a,button,[role="button"],input,textarea,select,label,[data-cursor="interactive"]');
+    const interactive=event.target instanceof Element&&event.target.closest('a,button,[role="button"],input,textarea,select,label,[role="scrollbar"],[data-cursor="interactive"]');
     cyberCursor.classList.toggle('is-hovering',!!interactive);
     clearTimeout(hideTimer);
   },{passive:true});

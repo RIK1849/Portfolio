@@ -1045,6 +1045,7 @@ html[data-theme="light"]::-webkit-scrollbar-thumb {
   .scroll-track-tick:nth-child(6){top:75%}
   .scroll-track-tick:nth-child(7){top:88%}
   .cyber-scroll-thumb {
+    pointer-events:auto;
     position:absolute;
     top:12px;
     left:3px;
