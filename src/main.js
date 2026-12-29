@@ -230,6 +230,7 @@ const cyberScrollbar=document.getElementById('cyber-scrollbar');
 const cyberThumb=document.getElementById('cyber-scroll-thumb');
 const cyberCursor=document.getElementById('cyber-cursor');
 const cyberCursorTrail=document.getElementById('cyber-cursor-trail');
+const cyberScrollReadout=document.getElementById('cyber-scroll-readout');
 let cyberScrollDragging=false,cyberScrollDragOffset=0,cyberScrollPointerId=null;
 
 function scrollInstantly(top){
@@ -252,6 +253,7 @@ function updateCyberScrollbar(){
   cyberScrollbar.style.setProperty('--cyber-thumb-offset',(travel*progress)+'px');
   cyberScrollbar.setAttribute('aria-valuenow',String(Math.round(progress*100)));
   cyberScrollbar.setAttribute('aria-valuetext',Math.round(progress*100)+' percent of page');
+  if(cyberScrollReadout)cyberScrollReadout.textContent=String(Math.round(progress*100)).padStart(3,'0');
 }
 function scrollFromCyberPointer(clientY,grabOffset){
   if(!cyberScrollbar||!cyberThumb)return;
@@ -305,9 +307,14 @@ function initCyberCursor(){
   const supportsMouse=window.matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches;
   if(!supportsMouse)return;
   document.documentElement.classList.add('has-cyber-cursor');
-  let hideTimer=0,scrollTimer=0;
+  let hideTimer=0,scrollTimer=0,lastPointerX=null,lastPointerY=null;
   document.addEventListener('pointermove',event=>{
     if(event.pointerType&&event.pointerType!=='mouse')return;
+    if(lastPointerX!==null&&lastPointerY!==null){
+      const dx=event.clientX-lastPointerX,dy=event.clientY-lastPointerY;
+      if(Math.hypot(dx,dy)>1)cyberCursor.style.setProperty('--cursor-angle',(Math.atan2(dy,dx)*180/Math.PI)+'deg');
+    }
+    lastPointerX=event.clientX;lastPointerY=event.clientY;
     cyberCursor.style.transform='translate3d('+event.clientX+'px,'+event.clientY+'px,0) translate(-50%,-50%)';
     cyberCursorTrail.style.transform='translate3d('+(event.clientX-1)+'px,'+(event.clientY+2)+'px,0) translate(-50%,-50%)';
     cyberCursor.classList.add('is-visible');
@@ -365,6 +372,7 @@ function updateActiveSection(){
   const scrollable=Math.max(1,document.documentElement.scrollHeight-innerHeight);
   const progress=Math.min(1,scrollY/scrollable);
   document.documentElement.style.setProperty('--scroll-progress',String(progress));
+  spaceScene?.setScrollProgress(progress);
   updateCyberScrollbar();
   const thumbSize=Math.max(54,Math.min(innerHeight-90,innerHeight*innerHeight/Math.max(innerHeight,document.documentElement.scrollHeight)));
   document.documentElement.style.setProperty('--scroll-thumb-size',thumbSize+'px');

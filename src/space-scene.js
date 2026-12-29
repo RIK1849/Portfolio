@@ -211,7 +211,7 @@ export function mountSpaceScene(canvas){
  const lowLight=new THREE.PointLight(0x6b25ce,18,15);lowLight.position.set(2,-4,-1);scene.add(lowLight);
  const stars=createStars(scene),planet=makePlanet(scene),astronaut=createCharacter(scene),satellite=createSatellite(scene);
  const poses={
-  home:{x:4.6,y:-.1,z:.2,s:.92,ry:-.16,rx:.02,rz:.035,px:4.2,py:.25,ps:1},
+  home:{x:4.6,y:-.1,z:.2,s:1.06,ry:-.16,rx:.02,rz:.035,px:4.2,py:.25,ps:1.08},
   about:{x:5.65,y:.0,z:.3,s:.56,ry:-.08,rx:.02,rz:.03,px:5.4,py:.1,ps:.66},
   practice:{x:5.45,y:-.05,z:.35,s:.52,ry:.16,rx:.03,rz:-.02,px:5.2,py:.15,ps:.6},
   kit:{x:-5.6,y:-.05,z:.1,s:.49,ry:-.24,rx:.02,rz:.03,px:-5.3,py:.3,ps:.56},
@@ -219,18 +219,18 @@ export function mountSpaceScene(canvas){
   cases:{x:-5.5,y:.15,z:.1,s:.55,ry:-.18,rx:.02,rz:.025,px:-5.1,py:.15,ps:.62},
   certs:{x:5.55,y:.0,z:.15,s:.49,ry:.1,rx:.02,rz:-.02,px:5.25,py:.1,ps:.58},
   notes:{x:-5.5,y:.0,z:.15,s:.52,ry:.22,rx:.02,rz:.025,px:-5.2,py:.2,ps:.58},
-  contact:{x:4.6,y:-.05,z:.25,s:.8,ry:-.12,rx:.01,rz:.02,px:4.25,py:.2,ps:.91}
+  contact:{x:4.6,y:-.05,z:.25,s:.88,ry:-.12,rx:.01,rz:.02,px:4.25,py:.2,ps:.99}
  };
  let target=poses.home,section='home',visorMode='endpoint',pointer={x:0,y:0},spinTarget=0,scrollProgress=0,clock=0,last=0,frame=0,destroyed=false;
  function resize(){
   const w=innerWidth,h=innerHeight,ratio=Math.min(devicePixelRatio||1,w<700?1.15:1.65);
   renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
-  if(w<700){poses.home.x=2.25;poses.home.y=-1.15;poses.home.s=.46;poses.home.px=2.35;poses.home.py=-.9;poses.home.ps=.58;
+  if(w<700){poses.home.x=2.25;poses.home.y=-1.15;poses.home.s=.50;poses.home.px=2.35;poses.home.py=-.9;poses.home.ps=.64;
    for(const key of Object.keys(poses)){if(key==='home')continue;poses[key].x=(poses[key].x>0?1:-1)*2.45;poses[key].y=-.35;poses[key].s*=.68;poses[key].px=poses[key].px>0?2.3:-2.3;poses[key].py=-.4;poses[key].ps*=.7;}
-   poses.contact.x=2.2;poses.contact.y=-.55;poses.contact.s=.46;
+   poses.contact.x=2.2;poses.contact.y=-.55;poses.contact.s=.50;
   }else{
-   poses.home.x=4.6;poses.home.y=-.1;poses.home.s=.92;poses.home.px=4.2;poses.home.py=.25;poses.home.ps=1;
-   poses.contact.x=4.6;poses.contact.y=-.05;poses.contact.s=.8;
+   poses.home.x=4.6;poses.home.y=-.1;poses.home.s=1.06;poses.home.px=4.2;poses.home.py=.25;poses.home.ps=1.08;
+   poses.contact.x=4.6;poses.contact.y=-.05;poses.contact.s=.88;
   }
   const aspect=w/h;camera.position.z=14.8;planet.scale.setScalar(target.ps);
  }
@@ -243,17 +243,18 @@ export function mountSpaceScene(canvas){
   if(document.hidden){frame=requestAnimationFrame(render);return}
   const t=now*.001,dt=Math.min(.04,(now-last)/1000||.016);last=now;clock+=dt;
   const p=target,scaleNow=astronaut.root.scale.x||p.s;
+  const scrollPhase=scrollProgress*Math.PI*2,scrollWave=Math.sin(scrollPhase),scrollTurn=(scrollProgress-.5)*.24;
   astronaut.root.position.x=mix(astronaut.root.position.x,p.x,.035);
   astronaut.root.position.y=mix(astronaut.root.position.y,p.y+Math.sin(clock*.8)*.035,.035);
-  astronaut.root.position.z=mix(astronaut.root.position.z,p.z,.035);
+  astronaut.root.position.z=mix(astronaut.root.position.z,p.z+Math.sin(scrollProgress*Math.PI)*.12,.035);
   const nextScale=mix(scaleNow,p.s,.035);astronaut.root.scale.setScalar(nextScale);
-  astronaut.root.rotation.x=mix(astronaut.root.rotation.x,p.rx+pointer.y*.35,.025);
-  astronaut.root.rotation.y+=((p.ry+pointer.x*.48+Math.sin(clock*.24)*.03)-astronaut.root.rotation.y)*.025;
-  astronaut.root.rotation.z=mix(astronaut.root.rotation.z,p.rz,.025);
+  astronaut.root.rotation.x=mix(astronaut.root.rotation.x,p.rx+pointer.y*.35+scrollWave*.025,.025);
+  astronaut.root.rotation.y+=((p.ry+pointer.x*.48+Math.sin(clock*.24)*.03+scrollTurn)-astronaut.root.rotation.y)*.025;
+  astronaut.root.rotation.z=mix(astronaut.root.rotation.z,p.rz+scrollWave*.02,.025);
   astronaut.root.rotation.y+=spinTarget*.12;spinTarget*=.94;
-  planet.position.x=mix(planet.position.x,p.px,.025);planet.position.y=mix(planet.position.y,p.py+Math.sin(clock*.22)*.045,.025);planet.scale.setScalar(mix(planet.scale.x,p.ps,.025));planet.rotation.y+=dt*.025;
-  stars.rotation.y=Math.sin(clock*.025)*.018;stars.rotation.x=Math.sin(clock*.018)*.012;
-  satellite.position.x=6.6+Math.sin(clock*.28)*.35;satellite.position.y=-1.7+Math.cos(clock*.34)*.22;satellite.rotation.y+=dt*.3;satellite.rotation.z=Math.sin(clock*.42)*.12;
+  planet.position.x=mix(planet.position.x,p.px,.025);planet.position.y=mix(planet.position.y,p.py+Math.sin(clock*.22)*.045,.025);planet.scale.setScalar(mix(planet.scale.x,p.ps,.025));planet.rotation.y+=dt*(.025+scrollProgress*.035);
+  stars.rotation.y=Math.sin(clock*.025)*.018;stars.rotation.x=Math.sin(clock*.018)*.012;stars.rotation.z=mix(stars.rotation.z,(scrollProgress-.5)*.08,.018);
+  const satellitePhase=clock*.28+scrollProgress*1.25;satellite.position.x=6.6+Math.sin(satellitePhase)*.35;satellite.position.y=-1.7+Math.cos(satellitePhase*1.21)*.22;satellite.rotation.y+=dt*.3;satellite.rotation.z=Math.sin(clock*.42)*.12;
   astronaut.limbs.forEach((limb,i)=>{if(limb.side===1){const a=limb.wrist; /* subtle wave at the raised hand */}});
   if(!reducedMotion)drawHud(visorMode,clock);
   renderer.render(scene,camera);
