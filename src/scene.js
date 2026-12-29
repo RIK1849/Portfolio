@@ -96,31 +96,92 @@ function addStar(group, position, radius, color) {
 }
 
 function makeShield(group, color) {
-  const shape = new THREE.Shape();
-  shape.moveTo(-1.05, 1.2);
-  shape.lineTo(1.05, 1.2);
-  shape.lineTo(0.92, 0.05);
-  shape.quadraticCurveTo(0.82, -0.75, 0, -1.35);
-  shape.quadraticCurveTo(-0.82, -0.75, -0.92, 0.05);
-  shape.closePath();
-  const shield = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(shape, { depth: 0.16, bevelEnabled: true, bevelSegments: 3, bevelSize: 0.055, bevelThickness: 0.055 }),
-    mat(color, 0.17, { metalness: 0.6, roughness: 0.18, side: THREE.DoubleSide }),
+  // A custom forensic visor: polished shell, dark optical glass and telemetry traces.
+  const shellGeometry = new THREE.SphereGeometry(1.24, 56, 40, 0, Math.PI * 2, 0, Math.PI * 0.88);
+  const shell = new THREE.Mesh(
+    shellGeometry,
+    mat(0x7e93a7, 0.42, { metalness: 0.92, roughness: 0.19, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide }),
   );
-  shield.position.z = -0.1;
-  group.add(shield);
-  const outline = new THREE.LineSegments(new THREE.EdgesGeometry(shield.geometry), basic(color, 0.88));
-  outline.position.copy(shield.position);
-  group.add(outline);
-  const crystal = new THREE.Mesh(new THREE.IcosahedronGeometry(0.48, 1), mat(COLORS.white, 0.48, { emissive: color, emissiveIntensity: 0.22 }));
-  crystal.position.set(0, 0.05, 0.28);
-  group.add(crystal);
-  addLine(group, [[-0.4, -0.03, 0.65], [-0.08, -0.35, 0.65], [0.48, 0.34, 0.65]], color, 0.98);
-  addRing(group, 1.58, 0.012, color, [0.8, 0.2, 0.25], 0.42);
-  addRing(group, 1.82, 0.008, COLORS.teal, [1.4, 0.45, -0.4], 0.26);
-  [[-1.12, 1.05, 0.2], [1.12, 1.05, 0.2], [-0.94, -0.12, 0.2], [0.94, -0.12, 0.2], [0, -1.43, 0.2]].forEach((p) => addNode(group, p, color, 0.045));
-}
+  shell.scale.set(1.02, 0.94, 0.82);
+  shell.position.y = 0.1;
+  group.add(shell);
 
+  const innerShell = new THREE.Mesh(
+    new THREE.SphereGeometry(1.13, 48, 34, 0, Math.PI * 2, 0, Math.PI * 0.87),
+    mat(0x142333, 0.42, { metalness: 0.78, roughness: 0.28, side: THREE.DoubleSide }),
+  );
+  innerShell.scale.set(1.02, 0.94, 0.82);
+  innerShell.position.y = 0.08;
+  group.add(innerShell);
+
+  const visor = new THREE.Mesh(
+    new THREE.SphereGeometry(0.9, 56, 32),
+    mat(0x07121e, 0.94, { metalness: 0.88, roughness: 0.11, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x152b3b, emissiveIntensity: 0.18 }),
+  );
+  visor.scale.set(1.06, 0.66, 0.36);
+  visor.position.set(0, 0.19, 0.82);
+  group.add(visor);
+
+  const visorRim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.93, 0.055, 14, 96),
+    mat(color, 0.76, { metalness: 0.9, roughness: 0.2 }),
+  );
+  visorRim.scale.set(1.08, 0.69, 1);
+  visorRim.position.set(0, 0.19, 0.78);
+  group.add(visorRim);
+
+  const visorInner = new THREE.Mesh(
+    new THREE.TorusGeometry(0.83, 0.008, 8, 96),
+    basic(0xc6d9e8, 0.52),
+  );
+  visorInner.scale.set(1.08, 0.66, 1);
+  visorInner.position.set(0, 0.19, 0.91);
+  group.add(visorInner);
+
+  // Narrow telemetry traces on the faceplate.
+  addLine(group, [[-0.64, 0.28, 1.13], [-0.35, 0.28, 1.17], [-0.18, 0.4, 1.18], [0.18, 0.4, 1.18], [0.36, 0.28, 1.17], [0.64, 0.28, 1.13]], color, 0.72);
+  addLine(group, [[-0.48, 0.06, 1.15], [-0.2, 0.06, 1.18], [0.08, 0.13, 1.18], [0.42, 0.13, 1.16]], 0xa9c8df, 0.42);
+  addLine(group, [[-0.3, -0.12, 1.12], [0.02, -0.12, 1.17], [0.34, -0.12, 1.12]], color, 0.35);
+  [[-0.52, 0.29, 1.14], [0.52, 0.29, 1.14], [0, -0.12, 1.17]].forEach((point, index) => addNode(group, point, index === 2 ? 0xf0f4f7 : color, 0.035));
+
+  // Paired side telemetry pods and their edge lighting.
+  [-1, 1].forEach((side) => {
+    const pod = addBox(group, [side * 1.13, 0.02, 0.02], [0.38, 0.62, 0.62], 0x536b80, 0.42, { metalness: 0.9, roughness: 0.22 });
+    pod.rotation.y = side * -0.12;
+    addBox(group, [side * 1.2, 0.03, 0.36], [0.16, 0.28, 0.04], 0x0c1a27, 0.92);
+    addLine(group, [[side * 1.2, 0.13, 0.4], [side * 1.2, -0.02, 0.4], [side * 1.2, -0.12, 0.4]], color, 0.76);
+    addNode(group, [side * 1.2, 0.17, 0.42], 0xd6e5f0, 0.04);
+  });
+
+  // A machined lower collar gives the visor a physical base and a clear silhouette.
+  const collar = new THREE.Mesh(
+    new THREE.TorusGeometry(0.94, 0.105, 14, 100),
+    mat(0x657c91, 0.74, { metalness: 0.94, roughness: 0.2 }),
+  );
+  collar.rotation.x = Math.PI / 2;
+  collar.scale.set(1.05, 0.9, 1);
+  collar.position.set(0, -0.82, -0.02);
+  group.add(collar);
+
+  const collarInner = new THREE.Mesh(
+    new THREE.TorusGeometry(0.8, 0.025, 10, 100),
+    basic(color, 0.56),
+  );
+  collarInner.rotation.x = Math.PI / 2;
+  collarInner.scale.set(1.05, 0.9, 1);
+  collarInner.position.set(0, -0.84, 0);
+  group.add(collarInner);
+
+  // A slim antenna and instrument nodes suggest an engineered, not decorative, object.
+  addLine(group, [[0.72, 0.9, -0.05], [0.92, 1.22, -0.05], [1.2, 1.31, -0.05]], color, 0.64);
+  addNode(group, [1.2, 1.31, -0.05], 0xdce9f3, 0.055);
+  addLine(group, [[-0.76, 0.95, -0.05], [-1.02, 1.2, -0.05], [-1.28, 1.16, -0.05]], 0xa9c8df, 0.38);
+  addNode(group, [-1.28, 1.16, -0.05], 0xa9c8df, 0.035);
+
+  addRing(group, 1.64, 0.012, color, [0.78, 0.2, 0.24], 0.42);
+  addRing(group, 1.88, 0.008, 0xa9c8df, [1.25, 0.45, -0.4], 0.24);
+  addRing(group, 2.12, 0.006, color, [0.25, 1.05, 0.7], 0.16, Math.PI * 1.45);
+}
 function makeFingerprint(group, color) {
   const arcs = [
     [0.38, 0.03, 0.02, 0.25, 0.06],
