@@ -538,3 +538,8 @@ html[data-theme="light"] .poster-github .poster-foot {
   .patch-top,.patch-bottom,.site-footer,.rail a b,
   .file-status,.detail-live,.role-location { font-size:11px; }
 }
+
+@media(max-width:700px){
+  .section-index,.section-index span,.site-footer,
+  .hero-meta,.scroll-cue,.hero-footer { font-size:11px; }
+}
