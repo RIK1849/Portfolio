@@ -102,7 +102,7 @@ function makePlanet(scene){
 }
 function createCharacter(scene){
  const root=new THREE.Group();scene.add(root);
- const cloth=toon(C.cream),clothShade=toon(0xc7c1b8),violet=toon(C.violet),deep=toon(C.violetDeep),ink=toon(C.navy),metal=phys(0xdad6e2,{metalness:.7,roughness:.22}),glass=phys(C.glass,{metalness:.32,roughness:.1,clearcoat:1,clearcoatRoughness:.03,emissive:0x37106c,emissiveIntensity:.46});
+ const cloth=toon(C.cream),clothShade=toon(0xc7c1b8),violet=toon(C.violet),deep=toon(C.violetDeep),ink=toon(C.navy),metal=phys(0xdad6e2,{metalness:.7,roughness:.22}),glass=phys(C.glass,{metalness:.32,roughness:.1,clearcoat:1,clearcoatRoughness:.03,emissive:0x37106c,emissiveIntensity:.46}),violetPale=toon(C.violetPale);
  // Backpack and torso
  outlined(root,roundedBox(1.18,1.65,.55,.22),ink,[0,-.37,-.48],[0,0,0],[1,1,1]);
  outlined(root,roundedBox(.94,1.3,.48,.25),cloth,[0,-.37,0],[0,0,0],[1,1,1]);
