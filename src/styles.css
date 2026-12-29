@@ -32,3 +32,11 @@ html[data-theme=light]{color-scheme:light;--night:#f1eef8;--cream:#21162e;--mute
   .hero-star { display:none; }
 }
 html { overflow-x:clip; }
+
+/* Keep the orbital artwork visible underneath the opening sound choice. */
+.entry-gate { background:rgba(5,5,17,.56); backdrop-filter:blur(3px); }
+.entry-gate::before {
+  background:
+    radial-gradient(ellipse at 73% 38%,rgba(119,42,216,.12),transparent 45%),
+    linear-gradient(90deg,rgba(4,4,16,.63),rgba(4,4,16,.16));
+}

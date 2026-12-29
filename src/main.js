@@ -12,6 +12,7 @@ audio?.addEventListener('timeupdate',()=>{if(soundEnabled&&audio.duration>3915&&
 audio?.addEventListener('ended',()=>{if(soundEnabled)silenceSound()});
 soundToggle?.addEventListener('click',()=>soundEnabled?silenceSound():startSound());silenceButton?.addEventListener('click',silenceSound);
 async function enterPortfolio(withSound=false){if(withSound)await startSound();else silenceSound();startScene();document.body.classList.remove('pre-entry');document.body.classList.add('entered');gate?.classList.add('is-leaving');gate?.setAttribute('aria-hidden','true');setTimeout(()=>{if(gate)gate.hidden=true},950)}
+startScene();
 document.querySelectorAll('[data-entry]').forEach(b=>b.addEventListener('click',()=>enterPortfolio(b.dataset.entry==='sound')));
 document.addEventListener('keydown',e=>{if(gate&&!gate.hidden&&!gate.classList.contains('is-leaving')&&(e.key==='Escape'||(e.key==='Enter'&&!(e.target instanceof HTMLButtonElement)))){e.preventDefault();enterPortfolio(false)}});
 document.getElementById('spin-helmet')?.addEventListener('click',async()=>{await startScene();spaceScene?.spin()});
