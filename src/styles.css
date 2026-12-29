@@ -2515,7 +2515,7 @@ html[data-theme="light"] .footer { background: rgba(224, 233, 240, .9); color: #
   .section-rail { display: none; }
   html[data-theme="light"] .primary-nav { background: rgba(239, 244, 248, .985); }
 }
-@media (max-width: 340px) {
+@media (max-width: 390px) {
   .topbar { height: 68px; padding-left: 14px; padding-right: 14px; }
   .wordmark { gap: 7px; }
   .wordmark-symbol { width: 30px; height: 30px; font-size: 9px; }
