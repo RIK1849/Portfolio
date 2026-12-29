@@ -251,6 +251,8 @@ function updateCyberScrollbar(){
   const travel=Math.max(0,trackHeight-thumbHeight);
   cyberScrollbar.style.setProperty('--cyber-thumb-height',thumbHeight+'px');
   cyberScrollbar.style.setProperty('--cyber-thumb-offset',(travel*progress)+'px');
+  cyberScrollbar.style.setProperty('--cyber-scroll-progress',progress.toFixed(4));
+  cyberScrollbar.style.setProperty('--cyber-thumb-tilt',((progress-.5)*10).toFixed(2)+'deg');
   cyberScrollbar.setAttribute('aria-valuenow',String(Math.round(progress*100)));
   cyberScrollbar.setAttribute('aria-valuetext',Math.round(progress*100)+' percent of page');
   if(cyberScrollReadout)cyberScrollReadout.textContent=String(Math.round(progress*100)).padStart(3,'0');
@@ -312,7 +314,13 @@ function initCyberCursor(){
     if(event.pointerType&&event.pointerType!=='mouse')return;
     if(lastPointerX!==null&&lastPointerY!==null){
       const dx=event.clientX-lastPointerX,dy=event.clientY-lastPointerY;
-      if(Math.hypot(dx,dy)>1)cyberCursor.style.setProperty('--cursor-angle',(Math.atan2(dy,dx)*180/Math.PI)+'deg');
+      const distance=Math.hypot(dx,dy);
+      if(distance>1){
+        cyberCursor.style.setProperty('--cursor-angle',(Math.atan2(dy,dx)*180/Math.PI)+'deg');
+        cyberCursor.style.setProperty('--cursor-tilt-x',Math.max(-18,Math.min(18,dx*.34))+'deg');
+        cyberCursor.style.setProperty('--cursor-tilt-y',Math.max(-18,Math.min(18,-dy*.34))+'deg');
+        cyberCursor.style.setProperty('--cursor-speed',Math.min(1,distance/42).toFixed(2));
+      }
     }
     lastPointerX=event.clientX;lastPointerY=event.clientY;
     cyberCursor.style.transform='translate3d('+event.clientX+'px,'+event.clientY+'px,0) translate(-50%,-50%)';
