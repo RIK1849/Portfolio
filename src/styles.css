@@ -1745,3 +1745,44 @@ html[data-theme="light"] .cyber-cursor::after {
 @media(hover:none),(pointer:coarse),(prefers-reduced-motion:reduce) {
   .cyber-cursor,.cyber-cursor-trail { display:none!important; }
 }
+
+
+/* Final device QA safeguards */
+@media (min-width:701px) and (max-width:1050px) {
+  .rail { display:none; }
+}
+@media (max-width:700px) {
+  .hero { min-height:100vh;min-height:100svh; }
+  .top {
+    padding-left:max(var(--gutter),env(safe-area-inset-left));
+    padding-right:max(var(--gutter),env(safe-area-inset-right));
+  }
+  .menu-toggle { min-width:44px;min-height:44px; }
+  .utility-stack { bottom:calc(13px + env(safe-area-inset-bottom)); }
+  .utility-button { min-width:42px;min-height:42px; }
+  .social-links a { width:40px;height:40px; }
+  .kit-filter {
+    min-height:42px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    padding:9px 12px;
+  }
+}
+@media (max-width:360px) {
+  .hero h1 { font-size:clamp(54px,18vw,64px); }
+  .hero-copy { overflow-wrap:anywhere; }
+  .hero-links { gap:12px; }
+}
+html[data-scene-disabled="true"] #sky { display:none; }
+html[data-scene-disabled="true"] .hero {
+  background:
+    radial-gradient(ellipse at 74% 42%,rgba(125,65,188,.2),transparent 42%),
+    radial-gradient(ellipse at 22% 78%,rgba(60,35,100,.14),transparent 38%);
+}
+@media(prefers-reduced-motion:reduce) {
+  .cyber-scroll-thumb .scroll-thumb-core,
+  .cursor-orbit,
+  .cyber-cursor::before,
+  .cyber-cursor::after { animation:none!important; }
+}

@@ -198,8 +198,8 @@ function createSatellite(scene){
 }
 export function mountSpaceScene(canvas){
  if(!canvas)return{setSection(){},setVisorMode(){},spin(){},destroy(){}};
- const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));renderer.setSize(innerWidth,innerHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:innerWidth>=900,powerPreference:'low-power'});
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  gradientMap=makeGradient();
  const scene=new THREE.Scene();
@@ -221,27 +221,59 @@ export function mountSpaceScene(canvas){
   notes:{x:-5.5,y:.0,z:.15,s:.52,ry:.22,rx:.02,rz:.025,px:-5.2,py:.2,ps:.58},
   contact:{x:4.6,y:-.05,z:.25,s:.88,ry:-.12,rx:.01,rz:.02,px:4.25,py:.2,ps:.99}
  };
- let target=poses.home,section='home',visorMode='endpoint',pointer={x:0,y:0},spinTarget=0,scrollProgress=0,clock=0,last=0,frame=0,destroyed=false;
- function resize(){
-  const w=innerWidth,h=innerHeight,ratio=Math.min(devicePixelRatio||1,w<700?1.15:1.65);
-  renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
-  if(w<700){poses.home.x=2.25;poses.home.y=-1.15;poses.home.s=.50;poses.home.px=2.35;poses.home.py=-.9;poses.home.ps=.64;
-   for(const key of Object.keys(poses)){if(key==='home')continue;poses[key].x=(poses[key].x>0?1:-1)*2.45;poses[key].y=-.35;poses[key].s*=.68;poses[key].px=poses[key].px>0?2.3:-2.3;poses[key].py=-.4;poses[key].ps*=.7;}
-   poses.contact.x=2.2;poses.contact.y=-.55;poses.contact.s=.50;
-  }else{
-   poses.home.x=4.6;poses.home.y=-.1;poses.home.s=1.06;poses.home.px=4.2;poses.home.py=.25;poses.home.ps=1.08;
-   poses.contact.x=4.6;poses.contact.y=-.05;poses.contact.s=.88;
-  }
-  const aspect=w/h;camera.position.z=14.8;planet.scale.setScalar(target.ps);
+ const basePoses=Object.fromEntries(Object.entries(poses).map(([key,value])=>[key,{...value}]));
+ let target=poses.home,section='home',visorMode='endpoint',pointer={x:0,y:0},spinTarget=0,scrollProgress=0,clock=0,last=0,lastFrame=0,frameInterval=1000/30,frame=0,destroyed=false;
+ function renderStaticScene(){
+  const p=target;
+  astronaut.root.position.set(p.x,p.y,p.z);
+  astronaut.root.rotation.set(p.rx,p.ry,p.rz);
+  astronaut.root.scale.setScalar(p.s);
+  planet.position.set(p.px,p.py,planet.position.z);
+  planet.scale.setScalar(p.ps);
+  drawHud(visorMode,0);
+  renderer.render(scene,camera);
  }
- function pointerMove(e){pointer.x=(e.clientX/innerWidth-.5)*.24;pointer.y=(e.clientY/innerHeight-.5)*.16}
- function setSection(name){section=poses[name]?name:'home';target=poses[section]}
- function setVisorMode(name){visorMode=hudModes[name]?name:'endpoint'}
- function spin(){spinTarget+=Math.PI*1.6}
+ function resize(){
+  const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
+  const pixelBudget=5500000;
+  const ratio=Math.min(devicePixelRatio||1,w<700?1.05:1.35,Math.sqrt(pixelBudget/(w*h)));
+  renderer.setPixelRatio(Math.max(.5,ratio));
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+  renderer.shadowMap.enabled=w>=900&&!reducedMotion;
+  frameInterval=w<700?1000/24:1000/30;
+  for(const [key,base] of Object.entries(basePoses))Object.assign(poses[key],base);
+  if(w<700){
+   Object.assign(poses.home,{x:2.25,y:-1.15,s:.50,px:2.35,py:-.9,ps:.64});
+   for(const key of Object.keys(poses)){
+    if(key==='home'||key==='contact')continue;
+    const base=basePoses[key];
+    Object.assign(poses[key],{
+     x:(base.x>0?1:-1)*2.45,y:-.35,s:base.s*.68,
+     px:base.px>0?2.3:-2.3,py:-.4,ps:base.ps*.7
+    });
+   }
+   Object.assign(poses.contact,{x:2.2,y:-.55,s:.50});
+  }
+  target=poses[section]||poses.home;
+  camera.position.z=14.8;
+  planet.scale.setScalar(target.ps);
+  if(reducedMotion)renderStaticScene();
+ }
+ function pointerMove(e){
+  if(reducedMotion||(e.pointerType&&e.pointerType!=='mouse'))return;
+  pointer.x=(e.clientX/innerWidth-.5)*.24;
+  pointer.y=(e.clientY/innerHeight-.5)*.16;
+ }
+ function setSection(name){section=poses[name]?name:'home';target=poses[section];if(reducedMotion)renderStaticScene()}
+ function setVisorMode(name){visorMode=hudModes[name]?name:'endpoint';if(reducedMotion)renderStaticScene()}
+ function spin(){if(!reducedMotion)spinTarget+=Math.PI*1.6}
  function render(now){
-  if(destroyed)return;
-  if(document.hidden){frame=requestAnimationFrame(render);return}
-  const t=now*.001,dt=Math.min(.04,(now-last)/1000||.016);last=now;clock+=dt;
+  if(destroyed||reducedMotion)return;
+  if(document.hidden){frame=0;return}
+  if(now-lastFrame<frameInterval){frame=requestAnimationFrame(render);return}
+  lastFrame=now;
+  const dt=Math.min(.08,(now-last)/1000||frameInterval/1000);last=now;clock+=dt;
   const p=target,scaleNow=astronaut.root.scale.x||p.s;
   const scrollPhase=scrollProgress*Math.PI*2,scrollWave=Math.sin(scrollPhase),scrollTurn=(scrollProgress-.5)*.24;
   astronaut.root.position.x=mix(astronaut.root.position.x,p.x,.035);
@@ -256,16 +288,46 @@ export function mountSpaceScene(canvas){
   stars.rotation.y=Math.sin(clock*.025)*.018;stars.rotation.x=Math.sin(clock*.018)*.012;stars.rotation.z=mix(stars.rotation.z,(scrollProgress-.5)*.08,.018);
   const satellitePhase=clock*.28+scrollProgress*1.25;satellite.position.x=6.6+Math.sin(satellitePhase)*.35;satellite.position.y=-1.7+Math.cos(satellitePhase*1.21)*.22;satellite.rotation.y+=dt*.3;satellite.rotation.z=Math.sin(clock*.42)*.12;
   astronaut.limbs.forEach((limb,i)=>{if(limb.side===1){const a=limb.wrist; /* subtle wave at the raised hand */}});
-  if(!reducedMotion)drawHud(visorMode,clock);
+  drawHud(visorMode,clock);
   renderer.render(scene,camera);
   frame=requestAnimationFrame(render);
  }
- addEventListener('resize',resize,{passive:true});addEventListener('pointermove',pointerMove,{passive:true});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!destroyed){cancelAnimationFrame(frame);last=0;frame=requestAnimationFrame(render)}});
- resize();setSection('home');drawHud('endpoint',0);frame=requestAnimationFrame(render);
+ const onVisibility=()=>{
+  if(document.hidden){cancelAnimationFrame(frame);frame=0;return}
+  last=0;lastFrame=0;
+  if(reducedMotion)renderStaticScene();else if(!frame)frame=requestAnimationFrame(render);
+ };
+ const onContextLost=event=>{
+  event.preventDefault();
+  document.documentElement.dataset.sceneDisabled='true';
+  cancelAnimationFrame(frame);frame=0;
+ };
+ canvas.addEventListener('webglcontextlost',onContextLost,false);
+ const resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;
+ if(resizeObserver)resizeObserver.observe(document.documentElement);
+ else addEventListener('resize',resize,{passive:true});
+ if(!reducedMotion)addEventListener('pointermove',pointerMove,{passive:true});
+ document.addEventListener('visibilitychange',onVisibility);
+ delete document.documentElement.dataset.sceneDisabled;
+ resize();
+ setSection('home');
+ if(reducedMotion)renderStaticScene();
+ else frame=requestAnimationFrame(render);
  return{
   setSection,setVisorMode,spin,
-  setScrollProgress(value){scrollProgress=clamp(value,0,1)},
-  destroy(){destroyed=true;cancelAnimationFrame(frame);removeEventListener('resize',resize);removeEventListener('pointermove',pointerMove);renderer.dispose();gradientMap?.dispose();hud.texture.dispose()}
+  setScrollProgress(value){scrollProgress=clamp(value,0,1);if(reducedMotion)renderStaticScene()},
+  destroy(){
+   destroyed=true;cancelAnimationFrame(frame);
+   resizeObserver?.disconnect();
+   if(!resizeObserver)removeEventListener('resize',resize);
+   if(!reducedMotion)removeEventListener('pointermove',pointerMove);
+   document.removeEventListener('visibilitychange',onVisibility);
+   canvas.removeEventListener('webglcontextlost',onContextLost);
+   scene.traverse(object=>{
+    if(object.geometry)object.geometry.dispose();
+    if(object.material){const materials=Array.isArray(object.material)?object.material:[object.material];materials.forEach(material=>material.dispose())}
+   });
+   renderer.dispose();gradientMap?.dispose();hud.texture.dispose();
+  }
  };
 }

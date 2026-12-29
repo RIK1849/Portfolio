@@ -29,7 +29,11 @@ async function startScene(){
     const {mountSpaceScene}=await import('./space-scene.js');
     spaceScene=mountSpaceScene(document.getElementById('sky'));
     spaceScene?.setSection(activeSection);
-  }catch(error){console.error('The 3D scene could not initialise:',error)}
+    delete document.documentElement.dataset.sceneDisabled;
+  }catch(error){
+    document.documentElement.dataset.sceneDisabled='true';
+    console.warn('The optional 3D scene is unavailable; using the CSS fallback.',error);
+  }
   finally{sceneLoading=false}
 }
 startScene();
@@ -132,6 +136,8 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Escape'){
     nav?.classList.remove('open');
     menuButton?.setAttribute('aria-expanded','false');
+    menuButton?.setAttribute('aria-label','Open navigation');
+    menuButton?.focus();
   }
 });
 
@@ -180,6 +186,9 @@ function setSkill(name){
     button.setAttribute('aria-selected',String(active));
     button.tabIndex=active?0:-1;
   });
+  const activeTab=document.getElementById('skill-tab-'+name);
+  const detailPanel=document.getElementById('skill-detail');
+  if(activeTab&&detailPanel)detailPanel.setAttribute('aria-labelledby',activeTab.id);
   document.getElementById('skill-code').textContent=data.code;
   document.getElementById('skill-kind').textContent=data.kind;
   document.getElementById('skill-heading').textContent=data.title;
