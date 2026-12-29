@@ -221,7 +221,7 @@ export function mountSpaceScene(canvas){
   notes:{x:-5.5,y:.0,z:.15,s:.52,ry:.22,rx:.02,rz:.025,px:-5.2,py:.2,ps:.58},
   contact:{x:4.6,y:-.05,z:.25,s:.8,ry:-.12,rx:.01,rz:.02,px:4.25,py:.2,ps:.91}
  };
- let target=poses.home,section='home',visorMode='endpoint',pointer={x:0,y:0},spin=0,spinTarget=0,scrollProgress=0,clock=0,last=0,frame=0,destroyed=false;
+ let target=poses.home,section='home',visorMode='endpoint',pointer={x:0,y:0},spinTarget=0,scrollProgress=0,clock=0,last=0,frame=0,destroyed=false;
  function resize(){
   const w=innerWidth,h=innerHeight,ratio=Math.min(devicePixelRatio||1,w<700?1.15:1.65);
   renderer.setPixelRatio(ratio);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
