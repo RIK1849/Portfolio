@@ -51,3 +51,319 @@ html { overflow-x:clip; }
 .about-file dl{margin:0}.about-file dl>div{display:grid;grid-template-columns:94px 1fr;gap:12px;padding:11px 0;border-top:1px solid rgba(221,207,239,.13)}.about-file dt{color:#a68abb;font:7px var(--mono);letter-spacing:.1em}.about-file dd{margin:0;color:#eee6f8;font-size:11px}.about-file>a{display:flex;justify-content:space-between;gap:12px;margin-top:10px;padding-top:15px;border-top:1px solid rgba(221,207,239,.2);color:var(--cream);font:8px var(--mono);letter-spacing:.1em}.about-file>a span{color:var(--lilac)}
 html[data-theme=light] .about-copy>p:not(.about-lead){color:#51445f}html[data-theme=light] .about-lead{color:#24172f}html[data-theme=light] .about-file{background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(228,220,241,.94));border-color:rgba(70,43,94,.19)}html[data-theme=light] .about-file h3,html[data-theme=light] .about-file dd{color:#24172f}
 @media(max-width:800px){.about-layout{grid-template-columns:1fr}.about-file{max-width:480px}}
+
+
+/* -----------------------------------------------------------
+   Art direction / typography refinement
+   A four-part type system: expressive grotesk, readable sans,
+   editorial serif and restrained technical metadata.
+------------------------------------------------------------ */
+:root {
+  --display: "Bricolage Grotesque", "Arial", sans-serif;
+  --body: "Manrope", "Arial", sans-serif;
+  --mono: "IBM Plex Mono", "Courier New", monospace;
+  --serif: "Instrument Serif", Georgia, serif;
+  --edge: clamp(28px, 5.7vw, 104px);
+  --content: 1360px;
+}
+html { scroll-padding-top: 108px; }
+body {
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.75;
+  letter-spacing: -.012em;
+  font-optical-sizing: auto;
+}
+button, input, textarea { font-family: var(--body); }
+.section-heading h2,
+.contact-layout h2,
+.entry-center h2 {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -.07em;
+}
+.section-heading h2 {
+  font-size: clamp(58px, 6.8vw, 106px);
+  line-height: .94;
+}
+.section-heading h2 em,
+.contact-layout h2 em,
+.entry-center h2 em {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -.035em;
+  font-size: 1.2em;
+  line-height: .86;
+  color: var(--lilac);
+}
+.section-heading > p {
+  max-width: 500px;
+  font-size: 16px;
+  line-height: 1.9;
+  letter-spacing: -.01em;
+}
+.section-kicker {
+  margin-bottom: 24px;
+  font-size: 10px;
+  letter-spacing: .16em;
+}
+
+/* Navigation: readable at normal desktop distance. */
+.site-header { height: 88px; }
+.main-nav { gap: clamp(18px, 2.1vw, 34px); }
+.nav-link {
+  padding: 12px 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.orbit-nav-wrap { width: min(100%, 820px); height: 68px; }
+.nav-orbit path { stroke-width: 1.7; stroke-dasharray: 1.4 7; }
+.header-actions { gap: 11px; }
+.icon-control { width: 39px; height: 39px; }
+.header-contact {
+  min-height: 42px;
+  padding-inline: 20px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.brand-orbit { width: 34px; height: 34px; }
+.brand-orbit::after { width: 44px; height: 15px; }
+.brand-orbit > span { font-size: 10px; }
+.hero-topline { font-size: 9px; letter-spacing: .16em; }
+.hero-pretitle { font-size: 11px; letter-spacing: .17em; }
+.hero-copy {
+  width: min(64%, 880px);
+  margin-top: clamp(44px, 7vh, 90px);
+}
+.hero-copy h1 {
+  font-family: var(--display);
+  font-size: clamp(100px, 11.8vw, 184px);
+  font-weight: 800;
+  line-height: .79;
+  letter-spacing: -.085em;
+  text-wrap: nowrap;
+}
+.hero-copy h1 > span:nth-child(2) { margin-left: clamp(16px, 3.4vw, 58px); }
+.hero-star { font-family: var(--serif); font-size: .28em; }
+.hero-role-row { margin-top: clamp(34px, 5.2vh, 64px); }
+.hero-role {
+  font-family: var(--display);
+  font-size: clamp(24px, 2.25vw, 32px);
+  font-weight: 700;
+  letter-spacing: -.045em;
+}
+.hero-location { font-size: 9px; letter-spacing: .15em; }
+.hero-description {
+  max-width: 500px;
+  font-size: 16px;
+  line-height: 1.8;
+  letter-spacing: -.018em;
+}
+.hero-socials { gap: 11px; }
+.hero-socials a {
+  width: 38px;
+  height: 38px;
+  font-family: var(--body);
+  font-size: 11px;
+}
+.hero-helmet-caption { font-size: 9px; letter-spacing: .15em; }
+.hero-resume { width: 300px; right: 7%; bottom: 13%; }
+.resume-pill {
+  min-height: 50px;
+  min-width: 210px;
+  padding: 14px 21px;
+  font-size: 15px;
+}
+.hero-resume p { font-size: 14px; line-height: 1.65; }
+.spin-link { font-size: 13px; }
+.scroll-prompt { font-size: 9px; letter-spacing: .16em; }
+.hero-bottom-code { font-size: 8px; letter-spacing: .13em; }
+
+/* Intro screen: same typographic voice as the main identity. */
+.entry-topline, .entry-bottomline { font-size: 9px; letter-spacing: .15em; }
+.entry-index { font-size: 11px; }
+.entry-center h2 {
+  font-size: clamp(66px, 9.5vw, 120px);
+  line-height: .9;
+}
+.entry-center > p { font-size: 16px; }
+.entry-choice { min-height: 76px; width: min(250px, 43vw); padding: 15px 18px; }
+.entry-choice-main { font-size: 15px; }
+.entry-choice-sub { font-size: 8px; letter-spacing: .13em; }
+.entry-hint { font-size: 9px; }
+
+/* About / biography. */
+.about-lead {
+  font-family: var(--display);
+  font-size: clamp(22px, 2.2vw, 29px);
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+.about-copy > p:not(.about-lead) {
+  font-size: 15px;
+  line-height: 1.95;
+  letter-spacing: -.01em;
+}
+.about-links { gap: 14px 26px; }
+.about-links a { font-size: 9px; letter-spacing: .14em; }
+.about-file { padding: 24px; }
+.about-file-top { font-size: 8px; }
+.about-file h3 { font-size: 21px; }
+.about-file > p { font-size: 13px; }
+.about-file dt { font-size: 8px; }
+.about-file dd { font-size: 13px; }
+.about-file > a { font-size: 9px; }
+
+/* Practice panel and tool cards. */
+.practice-tab { min-height: 78px; gap: 15px; padding: 14px 21px; }
+.practice-tab > span { font-size: 10px; }
+.practice-tab strong { font-size: 15px; letter-spacing: -.02em; }
+.practice-tab i { font-size: 17px; }
+.practice-detail { min-height: 450px; padding: 28px clamp(25px, 3.3vw, 42px) 35px; }
+.practice-detail-head { font-size: 9px; }
+.practice-art { height: 178px; margin-block: 17px 23px; }
+.art-label { font-size: 8px; }
+.practice-tagline { font-size: 9px; }
+.practice-detail h3 {
+  font-family: var(--display);
+  font-size: clamp(28px, 3vw, 41px);
+  font-weight: 700;
+  letter-spacing: -.055em;
+}
+.practice-detail > p { font-size: 15px; line-height: 1.9; }
+.practice-tags span, .tool-chips span, .flight-tags span {
+  padding: 7px 10px;
+  font-size: 8px;
+  letter-spacing: .08em;
+}
+.tool-filter { min-height: 38px; padding: 9px 15px; font-size: 9px; }
+.tool-card { min-height: 265px; padding: 26px; border-radius: 18px; }
+.tool-index { font-size: 9px; letter-spacing: .14em; }
+.tool-glyph { width: 40px; height: 40px; font-size: 19px; }
+.tool-card h3 {
+  margin-top: 42px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -.045em;
+}
+.tool-card p { font-size: 14px; line-height: 1.8; }
+
+/* Professional experience and credentials. */
+.flight-date { font-size: 10px; letter-spacing: .14em; }
+.flight-date b { font-size: 9px; }
+.flight-company { font-size: 10px; letter-spacing: .15em; }
+.flight-content h3 {
+  font-family: var(--display);
+  font-size: clamp(24px, 2.2vw, 31px);
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+.flight-content p { font-size: 15px; line-height: 1.9; }
+.education-strip { padding: 22px 25px; }
+.education-strip > span { font-size: 9px; }
+.education-strip strong { font-size: 15px; }
+.education-strip > span:last-child { font-size: 13px; }
+.cert-card { min-height: 255px; padding: 21px 19px; border-radius: 17px; }
+.cert-issuer { font-size: 9px; letter-spacing: .13em; }
+.cert-emblem { width: 58px; height: 58px; font-size: 16px; }
+.cert-card h3 { min-height: 48px; font-size: 16px; line-height: 1.4; }
+.cert-card p { font-size: 13px; }
+.cert-status { font-size: 9px; }
+
+/* Work, publications and contact. */
+.work-visual { min-height: 265px; }
+.work-card:not(.work-card-large) .work-visual { min-height: 235px; }
+.visual-index, .work-type { font-size: 9px; letter-spacing: .13em; }
+.process-node { min-width: 205px; padding: 12px 16px; font-size: 12px; }
+.work-copy { padding: 28px 30px 30px; }
+.work-copy h3 {
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -.045em;
+}
+.work-copy p { font-size: 14px; line-height: 1.85; }
+.work-flag { font-size: 8px; }
+.note-card { min-height: 255px; padding: 27px; }
+.note-card > span { font-size: 9px; }
+.note-card strong { font-family: var(--display); font-size: 29px; font-weight: 700; letter-spacing: -.04em; }
+.note-card p { font-size: 14px; line-height: 1.85; }
+.note-card i { font-size: 9px; }
+.contact-section { padding-top: 85px; }
+.contact-kicker { font-size: 9px; letter-spacing: .15em; }
+.contact-layout { gap: 7vw; padding: 76px 0 85px; }
+.contact-layout h2 {
+  font-size: clamp(68px, 7.6vw, 112px);
+  line-height: .92;
+}
+.contact-intro { max-width: 560px; font-size: 16px; line-height: 1.85; }
+.contact-email { font-size: clamp(18px, 2.1vw, 25px); }
+.contact-card { padding: 25px; }
+.contact-card-label { font-size: 8px; }
+.contact-card h3 { font-size: 22px; }
+.contact-card > p { font-size: 13px; }
+.contact-card dt { font-size: 8px; }
+.contact-card dd { font-size: 13px; }
+.contact-download { font-size: 9px; }
+.contact-bottom { font-size: 8px; }
+
+/* Bring small metadata up to a readable minimum; retain clear hierarchy. */
+@media (min-width: 901px) {
+  .hero { min-height: max(860px, 100svh); }
+  .progress-rail { right: 23px; gap: 25px; }
+  .rail-dot { width: 13px; height: 13px; }
+}
+@media (max-width: 1180px) {
+  .nav-link { font-size: 12px; }
+  .hero-copy { width: 66%; }
+  .hero-copy h1 { font-size: clamp(94px, 11.3vw, 154px); }
+  .hero-resume { right: 3%; width: 245px; }
+}
+@media (max-width: 900px) {
+  .site-header { height: 76px; }
+  .main-nav { top: 76px; }
+  .nav-link { font-size: 14px; }
+  .hero-copy { width: 75%; }
+  .hero-copy h1 { font-size: clamp(82px, 12.5vw, 140px); }
+  .hero-description { max-width: 460px; font-size: 15px; }
+  .hero-resume { width: 230px; }
+  .contact-layout { gap: 34px; }
+}
+@media (max-width: 650px) {
+  body { font-size: 15px; }
+  .hero { min-height: 900px; min-height: 100svh; padding-top: 108px; }
+  .hero-topline { font-size: 8px; }
+  .hero-copy { width: 100%; margin-top: clamp(54px, 9vh, 85px); }
+  .hero-copy h1 { font-size: clamp(72px, 16.7vw, 112px); line-height: .86; }
+  .hero-role { font-size: 22px; }
+  .hero-description { max-width: 350px; font-size: 14px; }
+  .hero-helmet-caption { font-size: 8px; }
+  .hero-resume { width: 215px; }
+  .hero-resume p { font-size: 13px; }
+  .section-heading h2 { font-size: clamp(48px, 11.8vw, 72px); }
+  .section-heading > p { font-size: 14px; }
+  .about-lead { font-size: 22px; }
+  .about-copy > p:not(.about-lead) { font-size: 14px; }
+  .practice-tab strong { font-size: 14px; }
+  .practice-detail > p { font-size: 14px; }
+  .tool-card h3 { font-size: 21px; }
+  .tool-card p { font-size: 14px; }
+  .flight-content h3 { font-size: 22px; }
+  .flight-content p { font-size: 14px; }
+  .cert-card h3 { font-size: 15px; }
+  .work-copy h3 { font-size: 23px; }
+  .work-copy p, .note-card p { font-size: 14px; }
+  .contact-layout h2 { font-size: clamp(52px, 12.5vw, 76px); }
+  .contact-intro { font-size: 14px; }
+  .contact-email { font-size: 17px; }
+  .entry-topline, .entry-bottomline { font-size: 7px; }
+  .entry-center > p { font-size: 14px; }
+  .entry-choice-main { font-size: 14px; }
+}
+@media (max-width: 360px) {
+  .hero-copy h1 { font-size: 68px; }
+  .contact-email { font-size: 15px; }
+}
