@@ -248,6 +248,7 @@ function updateActiveSection(){
     else link.removeAttribute('aria-current');
   });
   header?.classList.toggle('scrolled',scrollY>30);
+  document.body.classList.toggle('footer-near',chosen==='contact');
   const scrollable=Math.max(1,document.documentElement.scrollHeight-innerHeight);
   const progress=Math.min(1,scrollY/scrollable);
   document.documentElement.style.setProperty('--scroll-progress',String(progress));

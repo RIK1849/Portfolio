@@ -905,3 +905,17 @@ html[data-theme="light"]::-webkit-scrollbar-thumb {
 @media(prefers-reduced-motion:reduce) {
   .utility-button:hover { transform:none; }
 }
+
+
+/* Keep the floating control dock clear of the last footer row on smaller screens. */
+@media(max-width:1300px) {
+  .rail { display:none; }
+  body.footer-near .contact-section {
+    padding-bottom:calc(25px + 160px + env(safe-area-inset-bottom));
+  }
+}
+@media(max-width:700px) {
+  body.footer-near .contact-section {
+    padding-bottom:calc(20px + 160px + env(safe-area-inset-bottom));
+  }
+}
