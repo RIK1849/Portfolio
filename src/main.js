@@ -1,7 +1,7 @@
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const audio=document.getElementById('portfolio-audio');
 const soundToggle=document.getElementById('sound-toggle');
-const silenceButton=document.getElementById('sound-silence');
+const silenceButton=null;
 const themeToggle=document.getElementById('theme-toggle');
 const menuButton=document.getElementById('mobile-menu');
 const nav=document.getElementById('main-nav');
@@ -16,7 +16,7 @@ function setTheme(value){
   const theme=value==='light'?'light':'dark';
   document.documentElement.dataset.theme=theme;
   themeToggle?.setAttribute('aria-label',theme==='dark'?'Switch to light theme':'Switch to dark theme');
-  const themeGlyph=themeToggle?.querySelector('span');if(themeGlyph)themeGlyph.textContent=theme==='dark'?'☼':'◐';
+  const themeGlyph=themeToggle?.querySelector('.theme-glyph');if(themeGlyph)themeGlyph.textContent=theme==='dark'?'☼':'◐';
   try{localStorage.setItem('rutvik-theme',theme)}catch{}
 }
 try{setTheme(localStorage.getItem('rutvik-theme')||'dark')}catch{setTheme('dark')}
@@ -49,6 +49,8 @@ function fadeVolume(target,duration=1.5,done){
 function updateSoundUI(){
   soundToggle?.setAttribute('aria-pressed',String(soundEnabled));
   soundToggle?.setAttribute('aria-label',soundEnabled?'Turn background music off':'Turn background music on');
+  soundToggle?.setAttribute('title',soundEnabled?'Turn background music off':'Turn background music on');
+  soundToggle?.classList.toggle('is-on',soundEnabled);
   if(silenceButton)silenceButton.hidden=!soundEnabled;
 }
 async function startSound(){
@@ -218,7 +220,11 @@ function updateActiveSection(){
     else link.removeAttribute('aria-current');
   });
   header?.classList.toggle('scrolled',scrollY>30);
-  document.documentElement.style.setProperty('--scroll-progress',String(Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))));
+  const scrollable=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+  const progress=Math.min(1,scrollY/scrollable);
+  document.documentElement.style.setProperty('--scroll-progress',String(progress));
+  const thumbSize=Math.max(54,Math.min(innerHeight-90,innerHeight*innerHeight/Math.max(innerHeight,document.documentElement.scrollHeight)));
+  document.documentElement.style.setProperty('--scroll-thumb-size',thumbSize+'px');
 }
 function onScroll(){
   if(scrollFrame)return;
