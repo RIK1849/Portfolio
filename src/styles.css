@@ -367,3 +367,49 @@ button, input, textarea { font-family: var(--body); }
   .hero-copy h1 { font-size: 68px; }
   .contact-email { font-size: 15px; }
 }
+
+
+/* Production readability pass: keep the 3D artwork in the hero, not behind reading. */
+.space-scene { opacity:1; transition:opacity .55s ease, visibility .55s ease; }
+body.past-hero .space-scene { opacity:0; visibility:hidden; }
+.content-section { isolation:isolate; border-top:0; }
+.content-section::before {
+  content:""; position:absolute; z-index:-1; top:0; bottom:0; left:50%;
+  width:100vw; transform:translateX(-50%);
+  background:linear-gradient(180deg,#0d0b1a 0%,#090916 100%);
+  border-top:1px solid rgba(224,206,250,.18);
+}
+.practice-menu,.practice-detail,.tool-card,.cert-card,.work-card,.note-card,.about-file,.contact-card {
+  background-color:#11101f;
+  background-image:linear-gradient(145deg,#151326 0%,#0e0d1b 100%);
+  border-color:rgba(221,205,245,.3);
+  opacity:1;
+}
+.work-copy { background:#11101f; color:#fffdf8; }
+.work-visual { background-color:#090816; background-image:radial-gradient(circle at 50% 50%,rgba(110,48,175,.2),transparent 58%),#090816; }
+.practice-tab { color:#f1ebf7; border-color:rgba(230,216,250,.2); }
+.section-heading>p,.about-copy>p:not(.about-lead),.practice-detail>p,
+.tool-card p,.flight-content p,.work-copy p,.note-card p,.contact-intro {
+  color:#e2ddea; font-size:15px; line-height:1.9;
+}
+.practice-detail h3,.tool-card h3,.flight-content h3,.cert-card h3,.work-copy h3,
+.contact-card h3,.note-card strong { color:#fffdf8; }
+.tool-index,.cert-issuer,.flight-date,.flight-date b,.flight-company,.work-type,
+.work-flag,.visual-index,.note-card>span,.note-card i,.contact-card-label,
+.contact-card dt,.contact-download,.practice-detail-head,.practice-tagline,.art-label {
+  color:#d7c1ef; font-size:10px; letter-spacing:.12em;
+}
+.practice-tags span,.tool-chips span,.flight-tags span {
+  color:#f0e9f6; border-color:rgba(210,184,242,.34); font-size:9px;
+}
+.cert-card p,.contact-card>p,.contact-card dd,.about-file dd {
+  color:#e2ddea; font-size:13px;
+}
+.education-strip { background:#151326; border-color:rgba(221,205,245,.28); }
+.education-strip>span:last-child { color:#ded8e8; }
+.contact-section { background:#090916; }
+.contact-email,.hero-description,.hero-resume p { color:#fffdf8; }
+@media(max-width:650px) {
+ .section-heading>p,.about-copy>p:not(.about-lead),.practice-detail>p,.tool-card p,
+ .flight-content p,.work-copy p,.note-card p,.contact-intro { font-size:14px; }
+}
