@@ -209,7 +209,7 @@ export function mountSpaceScene(canvas){
  const fill=new THREE.PointLight(0x9a45ff,45,24);fill.position.set(5,1,4);scene.add(fill);
  const rimLight=new THREE.PointLight(0xb7d8ff,24,18);rimLight.position.set(-6,3,1);scene.add(rimLight);
  const lowLight=new THREE.PointLight(0x6b25ce,18,15);lowLight.position.set(2,-4,-1);scene.add(lowLight);
- const stars=createStars(scene),planet=createPlanet(scene),astronaut=createCharacter(scene),satellite=createSatellite(scene);
+ const stars=createStars(scene),planet=makePlanet(scene),astronaut=createCharacter(scene),satellite=createSatellite(scene);
  const poses={
   home:{x:4.6,y:-.1,z:.2,s:.92,ry:-.16,rx:.02,rz:.035,px:4.2,py:.25,ps:1},
   about:{x:5.65,y:.0,z:.3,s:.56,ry:-.08,rx:.02,rz:.03,px:5.4,py:.1,ps:.66},
