@@ -232,6 +232,12 @@ const cyberCursor=document.getElementById('cyber-cursor');
 const cyberCursorTrail=document.getElementById('cyber-cursor-trail');
 let cyberScrollDragging=false,cyberScrollDragOffset=0,cyberScrollPointerId=null;
 
+function scrollInstantly(top){
+  const root=document.documentElement;
+  root.classList.add('cyber-scroll-jump');
+  window.scrollTo({top,behavior:'auto'});
+  requestAnimationFrame(()=>root.classList.remove('cyber-scroll-jump'));
+}
 function updateCyberScrollbar(){
   if(!cyberScrollbar||!cyberThumb||innerWidth<=700)return;
   const track=cyberScrollbar.querySelector('.cyber-scroll-track');
@@ -255,7 +261,7 @@ function scrollFromCyberPointer(clientY,grabOffset){
   const thumbHeight=cyberThumb.getBoundingClientRect().height;
   const travel=Math.max(1,rect.height-thumbHeight);
   const progress=Math.min(1,Math.max(0,(clientY-rect.top-grabOffset)/travel));
-  window.scrollTo({top:progress*Math.max(0,document.documentElement.scrollHeight-innerHeight),behavior:'auto'});
+  scrollInstantly(progress*Math.max(0,document.documentElement.scrollHeight-innerHeight));
 }
 if(cyberScrollbar&&cyberThumb){
   cyberScrollbar.addEventListener('pointerdown',event=>{
@@ -291,7 +297,7 @@ if(cyberScrollbar&&cyberThumb){
     else if(event.key==='End')target=max;
     if(target===null)return;
     event.preventDefault();
-    window.scrollTo({top:Math.min(max,Math.max(0,target)),behavior:'auto'});
+    scrollInstantly(Math.min(max,Math.max(0,target)));
   });
 }
 function initCyberCursor(){
@@ -354,7 +360,7 @@ function updateActiveSection(){
   const wasAtBottom=scrollY+innerHeight>=document.documentElement.scrollHeight-4;
   document.body.classList.toggle('footer-near',footerWillBeNear);
   if(footerWillBeNear&&!footerWasNear&&wasAtBottom){
-    window.scrollTo({top:document.documentElement.scrollHeight-innerHeight,behavior:'auto'});
+    scrollInstantly(document.documentElement.scrollHeight-innerHeight);
   }
   const scrollable=Math.max(1,document.documentElement.scrollHeight-innerHeight);
   const progress=Math.min(1,scrollY/scrollable);

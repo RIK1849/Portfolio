@@ -1238,3 +1238,5 @@ html[data-theme="light"] .cyber-cursor .cursor-axis-y {
   html.has-cyber-cursor,html.has-cyber-cursor body,
   html.has-cyber-cursor body * { cursor:auto!important; }
 }
+
+html.cyber-scroll-jump { scroll-behavior:auto!important; }
