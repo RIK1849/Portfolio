@@ -1,6 +1,6 @@
-import { mountSpaceScene } from './space-scene.js';
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches,audio=document.getElementById('portfolio-audio'),gate=document.getElementById('intro-screen'),soundToggle=document.getElementById('sound-toggle'),silenceButton=document.getElementById('sound-silence'),themeToggle=document.getElementById('theme-toggle'),menuButton=document.getElementById('mobile-menu'),nav=document.getElementById('main-nav'),header=document.getElementById('site-header'),progressDots=document.querySelectorAll('[data-rail]'),navLinks=document.querySelectorAll('[data-nav]');
-let soundEnabled=false,fadeFrame=0,spaceScene=null;
+let soundEnabled=false,fadeFrame=0,spaceScene=null,sceneLoading=false;
+async function startScene(){if(spaceScene||sceneLoading)return;sceneLoading=true;try{const {mountSpaceScene}=await import('./space-scene.js');spaceScene=mountSpaceScene(document.getElementById('space-scene'))}catch(error){console.warn('3D scene unavailable; CSS fallback remains active.',error)}finally{sceneLoading=false}}
 function setTheme(v){const value=v==='light'?'light':'dark';document.documentElement.dataset.theme=value;themeToggle?.setAttribute('aria-label',value==='dark'?'Switch to light theme':'Switch to dark theme');try{localStorage.setItem('rutvik-theme',value)}catch{}}
 try{setTheme(localStorage.getItem('rutvik-theme')||'dark')}catch{setTheme('dark')}
 themeToggle?.addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
@@ -11,11 +11,10 @@ function silenceSound(){soundEnabled=false;updateSoundUI();fadeVolume(0,.55,()=>
 audio?.addEventListener('timeupdate',()=>{if(soundEnabled&&audio.duration>3915&&audio.currentTime>=3915)fadeVolume(0,1,async()=>{try{audio.currentTime=3795;await audio.play();fadeVolume(.28,1.4)}catch{silenceSound()}})});
 audio?.addEventListener('ended',()=>{if(soundEnabled)silenceSound()});
 soundToggle?.addEventListener('click',()=>soundEnabled?silenceSound():startSound());silenceButton?.addEventListener('click',silenceSound);
-async function enterPortfolio(withSound=false){if(withSound)await startSound();else silenceSound();document.body.classList.remove('pre-entry');document.body.classList.add('entered');gate?.classList.add('is-leaving');gate?.setAttribute('aria-hidden','true');setTimeout(()=>{if(gate)gate.hidden=true},950)}
+async function enterPortfolio(withSound=false){if(withSound)await startSound();else silenceSound();startScene();document.body.classList.remove('pre-entry');document.body.classList.add('entered');gate?.classList.add('is-leaving');gate?.setAttribute('aria-hidden','true');setTimeout(()=>{if(gate)gate.hidden=true},950)}
 document.querySelectorAll('[data-entry]').forEach(b=>b.addEventListener('click',()=>enterPortfolio(b.dataset.entry==='sound')));
 document.addEventListener('keydown',e=>{if(gate&&!gate.hidden&&!gate.classList.contains('is-leaving')&&(e.key==='Escape'||(e.key==='Enter'&&!(e.target instanceof HTMLButtonElement)))){e.preventDefault();enterPortfolio(false)}});
-try{spaceScene=mountSpaceScene(document.getElementById('space-scene'))}catch(error){console.warn('3D scene unavailable; CSS fallback remains active.',error)}
-document.getElementById('spin-helmet')?.addEventListener('click',()=>spaceScene?.spin());
+document.getElementById('spin-helmet')?.addEventListener('click',async()=>{await startScene();spaceScene?.spin()});
 menuButton?.addEventListener('click',()=>{const open=!nav?.classList.contains('is-open');nav?.classList.toggle('is-open',open);menuButton.setAttribute('aria-expanded',String(open));menuButton.setAttribute('aria-label',open?'Close navigation':'Open navigation')});
 navLinks.forEach(a=>a.addEventListener('click',()=>{nav?.classList.remove('is-open');menuButton?.setAttribute('aria-expanded','false')}));
 const practiceContent={
