@@ -225,6 +225,107 @@ document.querySelectorAll('[data-filter]').forEach(button=>{
   });
 });
 
+
+const cyberScrollbar=document.getElementById('cyber-scrollbar');
+const cyberThumb=document.getElementById('cyber-scroll-thumb');
+const cyberCursor=document.getElementById('cyber-cursor');
+const cyberCursorTrail=document.getElementById('cyber-cursor-trail');
+let cyberScrollDragging=false,cyberScrollDragOffset=0,cyberScrollPointerId=null;
+
+function updateCyberScrollbar(){
+  if(!cyberScrollbar||!cyberThumb||innerWidth<=700)return;
+  const track=cyberScrollbar.querySelector('.cyber-scroll-track');
+  if(!track)return;
+  const trackHeight=track.clientHeight;
+  const docHeight=document.documentElement.scrollHeight;
+  const maxScroll=Math.max(1,docHeight-innerHeight);
+  const progress=Math.min(1,Math.max(0,scrollY/maxScroll));
+  const thumbHeight=Math.min(trackHeight,Math.max(68,trackHeight*(innerHeight/Math.max(innerHeight,docHeight))));
+  const travel=Math.max(0,trackHeight-thumbHeight);
+  cyberScrollbar.style.setProperty('--cyber-thumb-height',thumbHeight+'px');
+  cyberScrollbar.style.setProperty('--cyber-thumb-offset',(travel*progress)+'px');
+  cyberScrollbar.setAttribute('aria-valuenow',String(Math.round(progress*100)));
+  cyberScrollbar.setAttribute('aria-valuetext',Math.round(progress*100)+' percent of page');
+}
+function scrollFromCyberPointer(clientY,grabOffset){
+  if(!cyberScrollbar||!cyberThumb)return;
+  const track=cyberScrollbar.querySelector('.cyber-scroll-track');
+  if(!track)return;
+  const rect=track.getBoundingClientRect();
+  const thumbHeight=cyberThumb.getBoundingClientRect().height;
+  const travel=Math.max(1,rect.height-thumbHeight);
+  const progress=Math.min(1,Math.max(0,(clientY-rect.top-grabOffset)/travel));
+  window.scrollTo({top:progress*Math.max(0,document.documentElement.scrollHeight-innerHeight),behavior:'auto'});
+}
+if(cyberScrollbar&&cyberThumb){
+  cyberScrollbar.addEventListener('pointerdown',event=>{
+    if(event.pointerType==='touch')return;
+    event.preventDefault();
+    cyberScrollDragging=true;
+    cyberScrollPointerId=event.pointerId;
+    cyberScrollbar.classList.add('is-dragging');
+    const thumbRect=cyberThumb.getBoundingClientRect();
+    cyberScrollDragOffset=cyberThumb.contains(event.target)?event.clientY-thumbRect.top:thumbRect.height/2;
+    try{cyberScrollbar.setPointerCapture(event.pointerId)}catch{}
+    scrollFromCyberPointer(event.clientY,cyberScrollDragOffset);
+  });
+  cyberScrollbar.addEventListener('pointermove',event=>{
+    if(!cyberScrollDragging||event.pointerId!==cyberScrollPointerId)return;
+    scrollFromCyberPointer(event.clientY,cyberScrollDragOffset);
+  });
+  const endCyberDrag=event=>{
+    if(!cyberScrollDragging||(event.pointerId!==undefined&&event.pointerId!==cyberScrollPointerId))return;
+    cyberScrollDragging=false;cyberScrollPointerId=null;cyberScrollbar.classList.remove('is-dragging');
+  };
+  cyberScrollbar.addEventListener('pointerup',endCyberDrag);
+  cyberScrollbar.addEventListener('pointercancel',endCyberDrag);
+  cyberScrollbar.addEventListener('lostpointercapture',endCyberDrag);
+  cyberScrollbar.addEventListener('keydown',event=>{
+    const current=scrollY,max=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+    let target=null;
+    if(event.key==='ArrowDown')target=current+80;
+    else if(event.key==='ArrowUp')target=current-80;
+    else if(event.key==='PageDown')target=current+innerHeight*.82;
+    else if(event.key==='PageUp')target=current-innerHeight*.82;
+    else if(event.key==='Home')target=0;
+    else if(event.key==='End')target=max;
+    if(target===null)return;
+    event.preventDefault();
+    window.scrollTo({top:Math.min(max,Math.max(0,target)),behavior:reducedMotion?'auto':'smooth'});
+  });
+}
+function initCyberCursor(){
+  if(!cyberCursor||!cyberCursorTrail)return;
+  const supportsMouse=window.matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches;
+  if(!supportsMouse)return;
+  document.documentElement.classList.add('has-cyber-cursor');
+  let hideTimer=0,scrollTimer=0;
+  document.addEventListener('pointermove',event=>{
+    if(event.pointerType&&event.pointerType!=='mouse')return;
+    cyberCursor.style.transform='translate3d('+event.clientX+'px,'+event.clientY+'px,0) translate(-50%,-50%)';
+    cyberCursorTrail.style.transform='translate3d('+(event.clientX-1)+'px,'+(event.clientY+2)+'px,0) translate(-50%,-50%)';
+    cyberCursor.classList.add('is-visible');
+    cyberCursorTrail.classList.add('is-visible');
+    const interactive=event.target instanceof Element&&event.target.closest('a,button,[role="button"],input,textarea,select,label,[data-cursor="interactive"]');
+    cyberCursor.classList.toggle('is-hovering',!!interactive);
+    clearTimeout(hideTimer);
+  },{passive:true});
+  document.addEventListener('pointerdown',event=>{
+    if(event.pointerType&&event.pointerType!=='mouse')return;
+    cyberCursor.classList.add('is-pressing');
+  },{passive:true});
+  document.addEventListener('pointerup',()=>cyberCursor.classList.remove('is-pressing'),{passive:true});
+  document.addEventListener('pointerleave',()=>{hideTimer=setTimeout(()=>{cyberCursor.classList.remove('is-visible','is-hovering');cyberCursorTrail.classList.remove('is-visible')},80)},{passive:true});
+  window.addEventListener('blur',()=>{cyberCursor.classList.remove('is-visible','is-hovering','is-pressing','is-scrolling');cyberCursorTrail.classList.remove('is-visible')});
+  window.addEventListener('scroll',()=>{
+    if(!cyberCursor.classList.contains('is-visible'))return;
+    cyberCursor.classList.add('is-scrolling');
+    clearTimeout(scrollTimer);
+    scrollTimer=setTimeout(()=>cyberCursor.classList.remove('is-scrolling'),240);
+  },{passive:true});
+}
+initCyberCursor();
+
 function updateActiveSection(){
   const sections=[...document.querySelectorAll('main section[id]')];
   let chosen='home',best=Infinity;
@@ -252,6 +353,7 @@ function updateActiveSection(){
   const scrollable=Math.max(1,document.documentElement.scrollHeight-innerHeight);
   const progress=Math.min(1,scrollY/scrollable);
   document.documentElement.style.setProperty('--scroll-progress',String(progress));
+  updateCyberScrollbar();
   const thumbSize=Math.max(54,Math.min(innerHeight-90,innerHeight*innerHeight/Math.max(innerHeight,document.documentElement.scrollHeight)));
   document.documentElement.style.setProperty('--scroll-thumb-size',thumbSize+'px');
 }
