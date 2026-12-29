@@ -547,7 +547,9 @@ entryButtons.forEach(button => {
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && intro && !intro.classList.contains('is-leaving')) {
+  if (!intro || intro.classList.contains('is-leaving')) return;
+  if (event.key === 'Escape' || (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement))) {
+    event.preventDefault();
     enterPortfolio(false);
   }
 });
