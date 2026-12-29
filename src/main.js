@@ -53,13 +53,40 @@ function updateSoundUI(){
   soundToggle?.classList.toggle('is-on',soundEnabled);
   if(silenceButton)silenceButton.hidden=!soundEnabled;
 }
+async function ensureAudioMetadata(){
+  if(Number.isFinite(audio.duration)&&audio.duration>3915)return;
+  audio.preload='metadata';
+  await new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>finish(new Error('Timed out loading background audio metadata')),15000);
+    const finish=error=>{
+      clearTimeout(timeout);
+      audio.removeEventListener('loadedmetadata',onLoaded);
+      audio.removeEventListener('error',onError);
+      if(error)reject(error);else resolve();
+    };
+    const onLoaded=()=>finish();
+    const onError=()=>finish(audio.error||new Error('Background audio could not be loaded'));
+    audio.addEventListener('loadedmetadata',onLoaded,{once:true});
+    audio.addEventListener('error',onError,{once:true});
+    audio.load();
+  });
+  if(!Number.isFinite(audio.duration)||audio.duration<=3915)throw new Error('The background audio is shorter than the selected segment.');
+}
 async function startSound(){
   if(!audio)return false;
   try{
     cancelAnimationFrame(fadeFrame);
     audio.volume=0;
     audio.loop=false;
+    await ensureAudioMetadata();
     audio.currentTime=3795;
+    if(Math.abs(audio.currentTime-3795)>.5){
+      await new Promise((resolve,reject)=>{
+        const timeout=setTimeout(resolve,4500);
+        audio.addEventListener('seeked',()=>{clearTimeout(timeout);resolve()},{once:true});
+        audio.addEventListener('error',()=>{clearTimeout(timeout);reject(audio.error||new Error('Audio seek failed'))},{once:true});
+      });
+    }
     await audio.play();
     soundEnabled=true;
     updateSoundUI();
@@ -68,6 +95,7 @@ async function startSound(){
   }catch(error){
     soundEnabled=false;
     updateSoundUI();
+    audio.pause();
     console.warn('Background audio could not start:',error);
     return false;
   }
