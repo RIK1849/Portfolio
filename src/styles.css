@@ -505,3 +505,36 @@ html[data-theme="light"] .utility-button {
 @media(prefers-reduced-motion:reduce) {
   .skill-choice,.tool-patch,.case-study,.note-poster,.pill,.round-control,.utility-button { transition:none; }
 }
+
+
+/* Final contrast edge cases and small-screen label floor. */
+html[data-theme="light"] .poster-feature,
+html[data-theme="light"] .poster-feature .poster-meta,
+html[data-theme="light"] .poster-feature .poster-content,
+html[data-theme="light"] .poster-feature .poster-content strong,
+html[data-theme="light"] .poster-feature .poster-content>span,
+html[data-theme="light"] .poster-feature .poster-foot {
+  color:#fff !important;
+}
+html[data-theme="light"] .poster-medium,
+html[data-theme="light"] .poster-medium .poster-meta,
+html[data-theme="light"] .poster-medium .poster-content,
+html[data-theme="light"] .poster-medium .poster-content strong,
+html[data-theme="light"] .poster-medium .poster-content>span,
+html[data-theme="light"] .poster-medium .poster-foot {
+  color:#281937 !important;
+}
+html[data-theme="light"] .poster-github,
+html[data-theme="light"] .poster-github .poster-meta,
+html[data-theme="light"] .poster-github .poster-content,
+html[data-theme="light"] .poster-github .poster-content strong,
+html[data-theme="light"] .poster-github .poster-content>span,
+html[data-theme="light"] .poster-github .poster-foot {
+  color:#fff !important;
+}
+.file-status,.detail-live,.role-location,.rail a b { font-size:11px; }
+@media(max-width:700px) {
+  .case-kind,.case-status,.flight-date,.flight-date b,
+  .patch-top,.patch-bottom,.site-footer,.rail a b,
+  .file-status,.detail-live,.role-location { font-size:11px; }
+}
