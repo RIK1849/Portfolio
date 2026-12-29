@@ -16,6 +16,7 @@ function setTheme(value){
   const theme=value==='light'?'light':'dark';
   document.documentElement.dataset.theme=theme;
   themeToggle?.setAttribute('aria-label',theme==='dark'?'Switch to light theme':'Switch to dark theme');
+  const themeGlyph=themeToggle?.querySelector('span');if(themeGlyph)themeGlyph.textContent=theme==='dark'?'☼':'◐';
   try{localStorage.setItem('rutvik-theme',theme)}catch{}
 }
 try{setTheme(localStorage.getItem('rutvik-theme')||'dark')}catch{setTheme('dark')}

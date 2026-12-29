@@ -26,3 +26,482 @@ html[data-theme=light]{color-scheme:light;--void:#f3eff8;--navy:#e9e0f4;--cream:
 @media(max-width:360px){.hero h1{font-size:67px}.hero-role-line h2{font-size:18px}.contact-copy h2{font-size:46px}.contact-email{font-size:14px}.patch-shape{width:105px;height:105px}}
 @media(min-width:1600px){.hero h1{font-size:clamp(150px,11.2vw,196px)}.section-heading h2{font-size:clamp(78px,6.5vw,112px)}.section-intro{font-size:17px}.about-copy>p:not(.about-lead),.flight-description p{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
+
+
+/* =========================================================
+   FINAL DESIGN SYSTEM: type scale, spacing and theme tokens
+   ========================================================= */
+:root {
+  --font-display: "Dela Gothic One", "Arial Black", sans-serif;
+  --font-body: "Archivo", Arial, sans-serif;
+  --font-editorial: "Instrument Serif", Georgia, serif;
+  --font-technical: "Big Shoulders Display", Impact, sans-serif;
+  --surface-page: #05080f;
+  --surface-section: #080b15;
+  --surface-panel: #0d1020;
+  --surface-panel-raised: #13172a;
+  --surface-control: #11152a;
+  --text-primary: #faf7ec;
+  --text-secondary: #d8d5e1;
+  --text-muted: #b5b6c7;
+  --text-label: #d2b7f0;
+  --border-soft: rgba(228,210,251,.22);
+  --border-strong: rgba(228,210,251,.4);
+  --accent: #b06cff;
+  --accent-deep: #6a1fd0;
+  --accent-soft: #d5b5f4;
+  --shadow-panel: 0 22px 60px rgba(0,0,0,.24);
+  color-scheme: dark;
+}
+html[data-theme="light"] {
+  --surface-page: #f5f1f9;
+  --surface-section: #eee8f5;
+  --surface-panel: #fff;
+  --surface-panel-raised: #f8f4fc;
+  --surface-control: #fff;
+  --text-primary: #24172f;
+  --text-secondary: #493a56;
+  --text-muted: #655673;
+  --text-label: #68409a;
+  --border-soft: rgba(56,35,76,.16);
+  --border-strong: rgba(56,35,76,.28);
+  --accent: #7436b6;
+  --accent-deep: #57208f;
+  --accent-soft: #7440a6;
+  --shadow-panel: 0 20px 55px rgba(48,27,69,.10);
+  color-scheme: light;
+}
+html, body { font-family:var(--font-body); }
+body {
+  background:var(--surface-page);
+  color:var(--text-primary);
+  font-size:16px;
+  line-height:1.72;
+  letter-spacing:-.008em;
+}
+h1,h2,h3 { font-family:var(--font-display); }
+button,input,textarea,select { font:inherit; }
+p { text-wrap:pretty; }
+a { text-underline-offset:.2em; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
+
+/* Distinctive type pairing: display grotesk + editorial italic + technical labels. */
+.section-heading h2 em,
+.contact-copy h2 em {
+  font-family:var(--font-editorial);
+  font-style:italic;
+  font-weight:400;
+  letter-spacing:-.035em;
+  line-height:.88;
+}
+.hero h1 { font-family:var(--font-display); }
+.hero-role-line h2 { font-family:var(--font-display); }
+.hero-intro,.section-intro,.about-copy>p:not(.about-lead),
+.skill-detail>p:not(.skill-kind),.flight-description p,
+.case-copy p,.tool-patch p,.credential p,.contact-description,
+.contact-dossier dd,.identity-file dd {
+  font-family:var(--font-body);
+  font-size:16px;
+  line-height:1.8;
+  letter-spacing:-.008em;
+}
+
+/* Raise the typography floor across every section. */
+.nav a { font-size:13px; }
+.hero-meta,.hero-art-label,.hero-footer,.scroll-cue,
+.section-index,.eyebrow,.note-index,.hero-hello,
+.file-header,.identity-file dt,.file-download,
+.skill-detail-top,.skill-kind,.telemetry-toolbar span,
+.telemetry-footer,.kit-filter,.patch-shape b,
+.patch-top,.patch-bottom,.flight-date,.flight-date b,
+.flight-company,.education-orbit>div:nth-child(2)>span,
+.education-coordinate,.case-illustration-head,
+.case-illustration-foot,.case-kind,.case-status,
+.case-footer,.poster-meta,.poster-foot,.poster-content small,
+.credential>span,.dossier-top,.contact-dossier dt,
+.contact-download,.site-footer {
+  font-family:var(--font-technical);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.14em;
+}
+.skill-choice { font-size:16px; }
+.skill-number { font-size:13px; }
+.skill-name { font-size:16px; }
+.skill-points li { font-size:14px; line-height:1.65; }
+.identity-file dd,.contact-dossier dd { font-size:14px; }
+.tool-patch h3,.credential h3 { font-size:16px; line-height:1.35; }
+.tool-patch p,.credential p { font-size:14px; line-height:1.6; }
+.flight-tags li,.practice-tags span,.tool-chips span { font-size:11px; }
+.case-copy p { font-size:15px; }
+.case-copy h3,.flight-description h3 { line-height:1.18; }
+.poster-content>span { font-size:14px; }
+.hero-resume-note p { font-size:15px; line-height:1.7; }
+.contact-description { font-size:16px; }
+.contact-dossier dd { overflow-wrap:anywhere; }
+
+/* Consistent panel finish in both themes. */
+.identity-file,.skill-detail,.case-study,.contact-dossier {
+  border-color:var(--border-strong);
+  box-shadow:var(--shadow-panel);
+}
+.skill-list { border-color:var(--border-strong); }
+.case-copy { background:var(--surface-panel); }
+.case-study { border-color:var(--border-strong); }
+.education-orbit { border-color:var(--border-soft); }
+.tool-patch p,.credential p { color:var(--text-muted); }
+.kit-footnote p { color:var(--text-muted); font-size:14px; line-height:1.7; }
+.case-footer { color:var(--text-label); }
+.site-footer { color:var(--text-muted); }
+.hero-art-label { color:var(--text-label); }
+.hero-footer { color:var(--text-muted); }
+.scroll-cue { color:var(--text-secondary); }
+.hero-meta { color:var(--text-secondary); }
+.hero-hello { color:var(--accent-soft); }
+.file-header,.identity-file dt,.skill-detail-top,
+.flight-company,.education-orbit>div:nth-child(2)>span,
+.case-kind,.poster-meta,.contact-dossier dt { color:var(--text-label); }
+.identity-file>p,.contact-dossier>p { color:var(--text-secondary); }
+.file-status { color:#4ba86b; }
+.round-control {
+  background:var(--surface-control);
+  color:var(--text-primary);
+  border-color:var(--border-strong);
+}
+.utility-button { box-shadow:var(--shadow-panel); }
+.rail a { border-color:var(--border-strong); }
+.rail a b { color:var(--text-label); }
+
+/* LIGHT THEME: every reading surface and its text is explicitly mapped. */
+html[data-theme="light"] body {
+  background:var(--surface-page);
+  color:var(--text-primary);
+}
+html[data-theme="light"] body::before {
+  background:
+    radial-gradient(ellipse at 78% 12%,rgba(160,104,213,.13),transparent 40%),
+    radial-gradient(ellipse at 12% 70%,rgba(176,135,217,.07),transparent 38%);
+}
+html[data-theme="light"] .top {
+  color:var(--text-primary);
+  background:rgba(245,241,249,.72);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border-soft);
+}
+html[data-theme="light"] .top.scrolled {
+  background:rgba(245,241,249,.94);
+  border-bottom-color:var(--border-strong);
+}
+html[data-theme="light"] .nav-trace path {
+  stroke:rgba(75,49,100,.55);
+}
+html[data-theme="light"] .nav a {
+  color:#4b3a58;
+}
+html[data-theme="light"] .nav a.current,
+html[data-theme="light"] .nav a:hover {
+  color:#24172f;
+}
+html[data-theme="light"] .nav a::after {
+  border-color:#fff;
+}
+html[data-theme="light"] .nav a.nav-contact {
+  background:#24172f;
+  color:#fff;
+}
+html[data-theme="light"] .nav a.nav-contact:hover {
+  background:var(--accent-deep);
+  color:#fff;
+}
+html[data-theme="light"] .round-control {
+  background:#fff;
+  color:#33213f;
+  border-color:rgba(52,32,72,.28);
+}
+html[data-theme="light"] .rail-stem {
+  border-color:rgba(65,42,85,.46);
+}
+html[data-theme="light"] .rail a {
+  background:#fff;
+  border-color:#78539b;
+}
+html[data-theme="light"] .rail a.active {
+  background:#7436b6;
+  border-color:#fff;
+}
+html[data-theme="light"] .rail a b {
+  color:#4e2c70;
+}
+html[data-theme="light"] .hero-meta,
+html[data-theme="light"] .hero-art-label,
+html[data-theme="light"] .hero-footer,
+html[data-theme="light"] .scroll-cue {
+  color:#493557;
+  text-shadow:0 1px 8px rgba(255,255,255,.6);
+}
+html[data-theme="light"] .hero-hello {
+  color:#7440a6;
+}
+html[data-theme="light"] .hero-intro {
+  color:#352440;
+  text-shadow:0 1px 12px rgba(255,255,255,.48);
+}
+html[data-theme="light"] .hero-role-line h2 {
+  color:#24172f;
+}
+html[data-theme="light"] .role-location,
+html[data-theme="light"] .eyebrow {
+  color:#68379c;
+}
+html[data-theme="light"] .hero-resume-note,
+html[data-theme="light"] .hero-resume-note p {
+  color:#2d1d3b;
+  text-shadow:0 1px 10px rgba(255,255,255,.62);
+}
+html[data-theme="light"] .note-index,
+html[data-theme="light"] .helmet-prompt {
+  color:#623692;
+}
+html[data-theme="light"] .section {
+  background:linear-gradient(180deg,#f5f1f9 0%,#eee8f5 100%);
+}
+html[data-theme="light"] .section::before {
+  background:linear-gradient(90deg,transparent,rgba(116,54,182,.3),transparent);
+}
+html[data-theme="light"] .section-heading h2,
+html[data-theme="light"] .contact-copy h2,
+html[data-theme="light"] .identity-file h3,
+html[data-theme="light"] .skill-detail h3,
+html[data-theme="light"] .flight-description h3,
+html[data-theme="light"] .case-copy h3,
+html[data-theme="light"] .tool-patch h3,
+html[data-theme="light"] .credential h3,
+html[data-theme="light"] .education-orbit h3,
+html[data-theme="light"] .contact-dossier h3 {
+  color:#24172f;
+}
+html[data-theme="light"] .section-heading h2 em,
+html[data-theme="light"] .contact-copy h2 em {
+  color:#7436b6;
+}
+html[data-theme="light"] .section-intro,
+html[data-theme="light"] .about-copy>p:not(.about-lead),
+html[data-theme="light"] .skill-detail>p:not(.skill-kind),
+html[data-theme="light"] .flight-description p,
+html[data-theme="light"] .case-copy p,
+html[data-theme="light"] .tool-patch p,
+html[data-theme="light"] .credential p,
+html[data-theme="light"] .contact-description,
+html[data-theme="light"] .contact-dossier dd,
+html[data-theme="light"] .identity-file dd,
+html[data-theme="light"] .kit-footnote p,
+html[data-theme="light"] .education-orbit p {
+  color:#493b55;
+}
+html[data-theme="light"] .about-lead {
+  color:#24172f;
+}
+html[data-theme="light"] .about-social-row a,
+html[data-theme="light"] .file-download,
+html[data-theme="light"] .case-footer,
+html[data-theme="light"] .case-footer a,
+html[data-theme="light"] .site-footer,
+html[data-theme="light"] .site-footer a {
+  color:#58327e;
+  border-color:rgba(76,44,108,.3);
+}
+html[data-theme="light"] .identity-file,
+html[data-theme="light"] .skill-detail,
+html[data-theme="light"] .contact-dossier {
+  background:linear-gradient(145deg,#fff 0%,#f8f4fc 100%);
+  border-color:rgba(66,42,87,.2);
+  box-shadow:0 20px 55px rgba(48,27,69,.11);
+}
+html[data-theme="light"] .file-header {
+  border-color:rgba(66,42,87,.16);
+}
+html[data-theme="light"] .file-status { color:#267b4d; }
+html[data-theme="light"] .identity-file>p,
+html[data-theme="light"] .contact-dossier>p {
+  color:#5b4b68;
+}
+html[data-theme="light"] .identity-file dl>div,
+html[data-theme="light"] .contact-dossier dl>div {
+  border-color:rgba(66,42,87,.14);
+}
+html[data-theme="light"] .identity-file dt,
+html[data-theme="light"] .contact-dossier dt {
+  color:#70439a;
+}
+html[data-theme="light"] .identity-file dd,
+html[data-theme="light"] .contact-dossier dd {
+  color:#382947;
+}
+html[data-theme="light"] .file-download {
+  border-color:rgba(66,42,87,.2);
+}
+html[data-theme="light"] .skill-list {
+  background:#fff;
+  border-color:rgba(66,42,87,.2);
+  box-shadow:0 18px 42px rgba(48,27,69,.07);
+}
+html[data-theme="light"] .skill-choice {
+  color:#342342;
+  border-color:rgba(66,42,87,.13);
+}
+html[data-theme="light"] .skill-choice:hover,
+html[data-theme="light"] .skill-choice.active {
+  color:#fff;
+  background:linear-gradient(90deg,#65309d,#7b42b5);
+}
+html[data-theme="light"] .skill-choice.active .skill-number,
+html[data-theme="light"] .skill-choice.active .skill-arrow {
+  color:#f2e5ff;
+}
+html[data-theme="light"] .skill-number,
+html[data-theme="light"] .skill-arrow {
+  color:#70439a;
+}
+html[data-theme="light"] .skill-detail-top,
+html[data-theme="light"] .detail-live {
+  color:#5c3b78;
+}
+html[data-theme="light"] .skill-kind {
+  color:#70409e;
+}
+html[data-theme="light"] .skill-points li {
+  color:#3f314b;
+}
+html[data-theme="light"] .telemetry-art {
+  background:radial-gradient(ellipse at 50% 50%,rgba(111,45,169,.24),transparent 65%),#080b17;
+  border-color:rgba(93,55,126,.4);
+}
+html[data-theme="light"] .kit-filter {
+  background:#fff;
+  color:#4c3a5d;
+  border-color:rgba(66,42,87,.24);
+}
+html[data-theme="light"] .kit-filter:hover,
+html[data-theme="light"] .kit-filter.active {
+  background:#6630a1;
+  color:#fff;
+  border-color:#6630a1;
+}
+html[data-theme="light"] .patch-shape {
+  color:#fff;
+}
+html[data-theme="light"] .flight-date,
+html[data-theme="light"] .flight-date b,
+html[data-theme="light"] .flight-company,
+html[data-theme="light"] .education-orbit>div:nth-child(2)>span,
+html[data-theme="light"] .education-coordinate {
+  color:#67418b;
+}
+html[data-theme="light"] .flight-tags li {
+  background:#fff;
+  color:#4a365b;
+  border-color:rgba(75,49,100,.23);
+}
+html[data-theme="light"] .education-orbit {
+  border-color:rgba(66,42,87,.2);
+}
+html[data-theme="light"] .case-study {
+  background:#fff;
+  border-color:rgba(66,42,87,.2);
+  box-shadow:0 16px 42px rgba(48,27,69,.09);
+}
+html[data-theme="light"] .case-illustration {
+  color:#fff;
+  background:radial-gradient(ellipse at 50% 50%,rgba(110,48,175,.26),transparent 64%),#080b17;
+}
+html[data-theme="light"] .case-copy {
+  background:#fff;
+}
+html[data-theme="light"] .case-kind,
+html[data-theme="light"] .case-status {
+  color:#63378e;
+  border-color:rgba(93,55,126,.3);
+}
+html[data-theme="light"] .cert-chain { color:#24172f; }
+html[data-theme="light"] .credential>span { color:#63378e; }
+html[data-theme="light"] .credential-patch { color:#fff; }
+html[data-theme="light"] .poster-feature {
+  background:#6126a5;
+  color:#fff;
+}
+html[data-theme="light"] .poster-medium {
+  background:#e4d2fb;
+  color:#281937;
+}
+html[data-theme="light"] .poster-github {
+  background:#111b30;
+  color:#fff;
+}
+html[data-theme="light"] .note-poster,
+html[data-theme="light"] .note-poster .poster-meta,
+html[data-theme="light"] .note-poster .poster-content,
+html[data-theme="light"] .note-poster .poster-content strong,
+html[data-theme="light"] .note-poster .poster-content>span,
+html[data-theme="light"] .note-poster .poster-foot {
+  color:inherit;
+}
+html[data-theme="light"] .contact-section {
+  background:linear-gradient(180deg,#eee8f5 0%,#f5f1f9 100%);
+  color:#24172f;
+  border-color:rgba(66,42,87,.18);
+}
+html[data-theme="light"] .contact-copy h2 { color:#24172f; }
+html[data-theme="light"] .contact-description { color:#493b55; }
+html[data-theme="light"] .contact-email {
+  color:#382047;
+  border-color:rgba(66,42,87,.45);
+}
+html[data-theme="light"] .contact-dossier {
+  background:linear-gradient(145deg,#fff,#f8f4fc);
+}
+html[data-theme="light"] .dossier-top {
+  color:#70439a;
+  border-color:rgba(66,42,87,.17);
+}
+html[data-theme="light"] .site-footer {
+  border-color:rgba(66,42,87,.18);
+  color:#695776;
+}
+html[data-theme="light"] .site-footer a { color:#63378e; }
+html[data-theme="light"] .utility-button {
+  background:#fff;
+  color:#2d1b3d;
+  border-color:rgba(66,42,87,.28);
+}
+
+/* Mobile readability and layout refinements. */
+@media(max-width:1050px) {
+  .nav a { font-size:15px; }
+  .nav a.nav-contact { color:#fff; }
+  html[data-theme="light"] .nav {
+    background:rgba(255,255,255,.97);
+    border-color:rgba(66,42,87,.22);
+  }
+  html[data-theme="light"] .nav a { color:#3b294b; }
+  html[data-theme="light"] .nav a.nav-contact { color:#fff; }
+}
+@media(max-width:700px) {
+  body { font-size:16px; line-height:1.7; }
+  .section-intro,.about-copy>p:not(.about-lead),
+  .skill-detail>p:not(.skill-kind),.flight-description p,
+  .case-copy p,.tool-patch p,.credential p,
+  .contact-description { font-size:15px; line-height:1.75; }
+  .nav a { font-size:15px; }
+  .section-index { font-size:10px; }
+  .hero-intro { font-size:15px; }
+  .hero-meta { font-size:10px; }
+  .skill-points li { font-size:14px; }
+  .identity-file dd,.contact-dossier dd { font-size:14px; }
+  .tool-patch h3,.credential h3 { font-size:15px; }
+  .case-kind,.case-status,.flight-date,.flight-date b,
+  .patch-top,.patch-bottom,.site-footer { font-size:10px; }
+  html[data-theme="light"] .hero-resume-note { background:rgba(255,255,255,.65); padding:12px; border:1px solid rgba(66,42,87,.13); border-radius:12px; backdrop-filter:blur(8px); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .skill-choice,.tool-patch,.case-study,.note-poster,.pill,.round-control,.utility-button { transition:none; }
+}
