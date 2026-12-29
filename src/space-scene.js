@@ -250,7 +250,7 @@ export function mountSpaceScene(canvas){
   astronaut.root.rotation.x=mix(astronaut.root.rotation.x,p.rx+pointer.y*.35,.025);
   astronaut.root.rotation.y+=((p.ry+pointer.x*.48+Math.sin(clock*.24)*.03)-astronaut.root.rotation.y)*.025;
   astronaut.root.rotation.z=mix(astronaut.root.rotation.z,p.rz,.025);
-  astronaut.root.rotation.y+=spin;spin*=.94;
+  astronaut.root.rotation.y+=spinTarget*.12;spinTarget*=.94;
   planet.position.x=mix(planet.position.x,p.px,.025);planet.position.y=mix(planet.position.y,p.py+Math.sin(clock*.22)*.045,.025);planet.scale.setScalar(mix(planet.scale.x,p.ps,.025));planet.rotation.y+=dt*.025;
   stars.rotation.y=Math.sin(clock*.025)*.018;stars.rotation.x=Math.sin(clock*.018)*.012;
   satellite.position.x=6.6+Math.sin(clock*.28)*.35;satellite.position.y=-1.7+Math.cos(clock*.34)*.22;satellite.rotation.y+=dt*.3;satellite.rotation.z=Math.sin(clock*.42)*.12;
